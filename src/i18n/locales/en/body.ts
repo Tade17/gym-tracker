@@ -1,0 +1,28 @@
+import type { TranslationDict } from '../es';
+
+export const body: TranslationDict['body'] = {
+  title: 'Body',
+  lastWeight: 'Last weight',
+  change: 'Change',
+  records: 'Records',
+  registerWeight: 'Log weight',
+  weightPlaceholder: '75.0',
+  notesPlaceholder: 'Notes: energy, how you feel, hours of sleep...',
+  saveWeight: 'Save weigh-in',
+  weightEvolution: 'Weight over time',
+  weighInHistory: 'Weigh-in history',
+  progressPhotos: 'Progress photos',
+  uploadPhoto: 'Upload photo',
+  photoNotesPlaceholder: 'Photo notes (optional)',
+  noPhotosYet: 'No photos yet',
+  confirmDeleteWeight: 'Delete this weigh-in?',
+  confirmDeletePhoto: 'Delete this photo?',
+  storageWarning: 'Storage almost full (~5 MB limit). Delete old photos or export a backup.',
+  progressAlt: 'Progress {{date}}',
+  storageUsage: '{{used}} KB / ~5 MB',
+  weightKg: '{{value}} kg',
+  changeZero: '= 0 kg',
+  changeValue: '{{value}} kg',
+  chartAriaLabel: 'Weight evolution chart',
+  chartEmptyState: 'Log at least 2 weigh-ins to see the chart',
+};

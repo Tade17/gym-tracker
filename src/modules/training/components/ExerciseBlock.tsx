@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, X, Check, Plus, Info, TrendingUp, BarChart2, ArrowUp, ArrowDown } from 'lucide-react';
+import { ChevronDown, ChevronUp, X, Check, Plus, Info, TrendingUp, BarChart2, GripVertical } from 'lucide-react';
 import type { ExerciseEntry, SetEntry, SetType, Exercise, Session } from '../../../types';
-import { SET_TYPE_META, SET_TYPES_ORDERED, roundTo2_5 } from '../constants';
+import { buildSetTypeMeta, SET_TYPES_ORDERED, roundTo2_5 } from '../constants';
 import SetTypeBadge from './SetTypeBadge';
 import { uid } from '../../../lib/id';
 import { findPreviousWeekEntry, setBeatsPrevious, topEffectiveSet } from '../utils/progression';
+import { useT } from '../../../i18n/I18nContext';
 
 interface Props {
   entry: ExerciseEntry;
@@ -14,14 +15,20 @@ interface Props {
   onUpdate: (next: ExerciseEntry) => void;
   onRemove: () => void;
   onStartRest: (seconds: number) => void;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
+  isDragging?: boolean;
+  isDragOver?: boolean;
+  onDragStart?: () => void;
+  onDragEnter?: () => void;
+  onDragEnd?: () => void;
 }
 
 export default function ExerciseBlock({
-  entry, exercise, sessions, currentDate, onUpdate, onRemove, onStartRest, onMoveUp, onMoveDown,
+  entry, exercise, sessions, currentDate, onUpdate, onRemove, onStartRest,
+  isDragging, isDragOver, onDragStart, onDragEnter, onDragEnd,
 }: Props) {
-  const [expanded, setExpanded] = useState(true);
+  const t = useT();
+  const SET_TYPE_META = useMemo(() => buildSetTypeMeta(t), [t]);
+  const [expanded, setExpanded] = useState(false);
   const [tooltip, setTooltip] = useState<SetType | null>(null);
 
   const prev = useMemo(
@@ -42,7 +49,9 @@ export default function ExerciseBlock({
     const hasDoneSets = entry.sets.some(s => s.done);
     if (hasDoneSets) {
       const ok = confirm(
-        `¿Seguro que quieres quitar "${exercise?.name ?? 'este ejercicio'}" de la rutina?\n\nTiene series ya completadas que se perderán.`
+        t('training.exerciseBlock.confirmRemoveWithSets', {
+          name: exercise?.name ?? t('training.exerciseBlock.confirmRemoveWithSetsFallbackName'),
+        })
       );
       if (!ok) return;
     }
@@ -112,50 +121,47 @@ export default function ExerciseBlock({
   const doneCount = entry.sets.filter(s => s.done).length;
 
   return (
-    <section className="bg-slate-800 rounded-xl overflow-hidden border border-slate-700/40">
+    <section
+      className={`bg-slate-800 rounded-xl overflow-hidden border transition-all ${
+        isDragging ? 'opacity-40 border-slate-600/40 scale-[0.98]' :
+        isDragOver  ? 'border-cyan-500/70 shadow-lg shadow-cyan-500/10' :
+                      'border-slate-700/40'
+      }`}
+      draggable
+      onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; onDragStart?.(); }}
+      onDragEnter={e => { e.preventDefault(); onDragEnter?.(); }}
+      onDragOver={e => e.preventDefault()}
+      onDragEnd={onDragEnd}
+    >
       {/* Header */}
       <header className="flex items-center px-3 py-2.5 gap-2">
+        {/* Grip handle para arrastrar */}
+        <div
+          className="text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing shrink-0 touch-none"
+          aria-label={t('training.exerciseBlock.dragToReorder')}
+        >
+          <GripVertical size={16} />
+        </div>
         <button onClick={() => setExpanded(e => !e)} className="flex-1 flex items-center gap-2 min-w-0 text-left">
           {expanded
             ? <ChevronUp size={16} className="text-slate-500 shrink-0" />
             : <ChevronDown size={16} className="text-slate-500 shrink-0" />}
           <div className="min-w-0">
-            <div className="font-semibold truncate">{exercise?.name ?? '(ejercicio eliminado)'}</div>
+            <div className="font-semibold truncate">{exercise?.name ?? t('training.exerciseBlock.deletedExercise')}</div>
             <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-              <span>{doneCount}/{entry.sets.length} series</span>
+              <span>{t('training.exerciseBlock.setsCount', { done: doneCount, total: entry.sets.length })}</span>
               {beatsLastWeek && (
                 <span className="bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                  ↑ Supera semana pasada
+                  {t('training.exerciseBlock.beatsLastWeek')}
                 </span>
               )}
             </div>
           </div>
         </button>
-        {/* Botones reordenar */}
-        {(onMoveUp || onMoveDown) && (
-          <div className="flex flex-col gap-0.5">
-            <button
-              onClick={onMoveUp}
-              disabled={!onMoveUp}
-              className="text-slate-500 hover:text-cyan-400 disabled:opacity-20 disabled:cursor-default transition-colors p-0.5"
-              aria-label="Mover arriba"
-            >
-              <ArrowUp size={13} />
-            </button>
-            <button
-              onClick={onMoveDown}
-              disabled={!onMoveDown}
-              className="text-slate-500 hover:text-cyan-400 disabled:opacity-20 disabled:cursor-default transition-colors p-0.5"
-              aria-label="Mover abajo"
-            >
-              <ArrowDown size={13} />
-            </button>
-          </div>
-        )}
         <button
           onClick={handleRemove}
           className="text-slate-500 hover:text-red-400 transition-colors p-1 rounded"
-          aria-label="Quitar ejercicio"
+          aria-label={t('training.exerciseBlock.removeExercise')}
         >
           <X size={16} />
         </button>
@@ -167,9 +173,9 @@ export default function ExerciseBlock({
           {prevTop && (
             <div className="text-xs text-slate-400 bg-slate-900/60 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
               <BarChart2 size={12} className="text-slate-500 shrink-0" />
-              Sem. pasada (top):
+              {t('training.exerciseBlock.prevWeekTop')}
               <span className="font-mono font-medium text-slate-300 ml-1">
-                {prevTop.weight} kg × {prevTop.reps} reps
+                {prevTop.weight} {t('training.exerciseBlock.weightPlaceholder')} × {prevTop.reps} {t('training.exerciseBlock.repsPlaceholder')}
               </span>
             </div>
           )}
@@ -195,22 +201,22 @@ export default function ExerciseBlock({
 
           {/* Botones añadir serie */}
           <div className="pt-1 space-y-2">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wide">Añadir serie</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wide">{t('training.exerciseBlock.addSetLabel')}</p>
             <div className="flex flex-wrap gap-1.5">
-              {SET_TYPES_ORDERED.map(t => (
-                <div key={t} className="relative">
+              {SET_TYPES_ORDERED.map(st => (
+                <div key={st} className="relative">
                   <button
-                    onClick={() => addSet(t)}
-                    className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-md ${SET_TYPE_META[t].color} opacity-80 active:opacity-100`}
+                    onClick={() => addSet(st)}
+                    className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-md ${SET_TYPE_META[st].color} opacity-80 active:opacity-100`}
                   >
                     <Plus size={11} />
-                    {SET_TYPE_META[t].short}
+                    {SET_TYPE_META[st].short}
                   </button>
                   {/* Botón info para N y P — muestra tooltip con descripción */}
                   <button
-                    onClick={() => setTooltip(tooltip === t ? null : t)}
+                    onClick={() => setTooltip(tooltip === st ? null : st)}
                     className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-slate-600 rounded-full flex items-center justify-center"
-                    aria-label={`Info sobre ${SET_TYPE_META[t].label}`}
+                    aria-label={t('training.exerciseBlock.infoAbout', { label: SET_TYPE_META[st].label })}
                   >
                     <Info size={8} className="text-slate-300" />
                   </button>
@@ -231,7 +237,7 @@ export default function ExerciseBlock({
                 <p className="text-slate-400 leading-relaxed">{SET_TYPE_META[tooltip].description}</p>
                 {(tooltip === 'backoff' || tooltip === 'backoff2') && (
                   <p className="text-cyan-400 text-[10px]">
-                    💡 El peso se calcula automáticamente al escribir el Top Set
+                    {t('training.exerciseBlock.autoCalcHint')}
                   </p>
                 )}
               </div>
@@ -242,7 +248,7 @@ export default function ExerciseBlock({
           <textarea
             value={entry.notes ?? ''}
             onChange={e => onUpdate({ ...entry, notes: e.target.value })}
-            placeholder="Notas del ejercicio..."
+            placeholder={t('training.exerciseBlock.notesPlaceholder')}
             rows={1}
             className="w-full bg-slate-900 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-sm text-slate-300 placeholder:text-slate-600 resize-none outline-none"
           />
@@ -264,6 +270,7 @@ interface SetRowProps {
 }
 
 function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: SetRowProps) {
+  const t = useT();
   // Indicador de peso auto-calculado: muestra "calc" si el set es BO/BO2 y tiene peso > 0
   // pero aún no fue marcado como done (puede haber sido auto-rellenado).
   const isAutoCalc = (set.type === 'backoff' || set.type === 'backoff2') && set.weight > 0 && !set.done;
@@ -284,7 +291,7 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
             inputMode="decimal"
             value={set.weight || ''}
             onChange={e => onChange({ weight: parseFloat(e.target.value) || 0 })}
-            placeholder="kg"
+            placeholder={t('training.exerciseBlock.weightPlaceholder')}
             className={`w-16 bg-slate-800 border rounded-md px-1.5 py-1 text-sm text-center focus:border-cyan-500 outline-none ${
               isAutoCalc ? 'border-amber-500/60 text-amber-300' : 'border-slate-700/60'
             }`}
@@ -292,7 +299,7 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
           {isAutoCalc && (
             <span
               className="absolute -top-1.5 -right-1 text-[8px] bg-amber-500 text-slate-900 font-bold px-0.5 rounded"
-              title="Peso calculado automáticamente (80% del TS/BO anterior). Puedes editarlo."
+              title={t('training.exerciseBlock.autoCalcTooltip')}
             >calc</span>
           )}
         </div>
@@ -305,12 +312,12 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
           inputMode="numeric"
           value={set.reps || ''}
           onChange={e => onChange({ reps: parseInt(e.target.value) || 0 })}
-          placeholder="reps"
+          placeholder={t('training.exerciseBlock.repsPlaceholder')}
           className="w-14 bg-slate-800 border border-slate-700/60 rounded-md px-1.5 py-1 text-sm text-center focus:border-cyan-500 outline-none"
         />
 
         {beatsPrev && (
-          <span title="Supera semana pasada">
+          <span title={t('training.exerciseBlock.beatsPrevTooltip')}>
             <TrendingUp size={14} className="text-green-400 shrink-0" />
           </span>
         )}
@@ -324,7 +331,7 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
             ? 'bg-green-500 text-slate-900'
             : 'bg-slate-700 text-slate-500 hover:text-slate-300'
         }`}
-        aria-label="Marcar como hecho"
+        aria-label={t('training.exerciseBlock.markDone')}
       >
         <Check size={14} strokeWidth={2.5} />
       </button>
@@ -332,7 +339,7 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
       <button
         onClick={onRemove}
         className="text-slate-600 hover:text-red-400 transition-colors p-0.5"
-        aria-label="Eliminar serie"
+        aria-label={t('training.exerciseBlock.removeSet')}
       >
         <X size={13} />
       </button>

@@ -1,5 +1,5 @@
 import type { Session, Exercise, MuscleGroup } from '../../../types';
-import { SET_TYPE_META } from '../constants';
+import { SET_TYPE_META_BASE } from '../constants';
 import { startOfWeek, addDays } from '../../../lib/date';
 
 // Cuenta series efectivas por grupo muscular dentro de un rango de fechas (inclusive).
@@ -21,7 +21,7 @@ export function effectiveSetsByMuscle(
       for (const set of entry.sets) {
         if (!set.done) continue;
         if (set.weight <= 0 || set.reps <= 0) continue;
-        if (!SET_TYPE_META[set.type].countsAsEffective) continue;
+        if (!SET_TYPE_META_BASE[set.type].countsAsEffective) continue;
         counts[ex.muscleGroup] = (counts[ex.muscleGroup] ?? 0) + 1;
       }
     }

@@ -9,9 +9,11 @@ import { toISODate, formatShortDate } from '../../../lib/date';
 import { uid } from '../../../lib/id';
 import { storageUsageKB } from '../../../lib/storage';
 import WeightChart from '../components/WeightChart';
+import { useT } from '../../../i18n/I18nContext';
 
 // ─── Página principal de seguimiento corporal ─────────────────────────────────
 export default function BodyTracking() {
+  const t = useT();
   const { weightEntries, setWeightEntries, photos, setPhotos } = useBodyData();
 
   const sorted = useMemo(
@@ -49,7 +51,7 @@ export default function BodyTracking() {
   }
 
   function deleteWeight(id: string) {
-    if (!confirm('¿Eliminar este pesaje?')) return;
+    if (!confirm(t('body.confirmDeleteWeight'))) return;
     setWeightEntries(prev => prev.filter(e => e.id !== id));
   }
 
@@ -67,7 +69,7 @@ export default function BodyTracking() {
 
     // Advertir si ya estamos cerca del límite de localStorage (~5 MB).
     if (usedKB > 4000) {
-      alert('Espacio casi lleno (~5 MB límite). Elimina fotos antiguas o exporta el backup.');
+      alert(t('body.storageWarning'));
       e.target.value = '';
       return;
     }
@@ -103,7 +105,7 @@ export default function BodyTracking() {
   }
 
   function deletePhoto(id: string) {
-    if (!confirm('¿Eliminar esta foto?')) return;
+    if (!confirm(t('body.confirmDeletePhoto'))) return;
     setPhotos(prev => prev.filter(p => p.id !== id));
     if (viewPhoto?.id === id) setViewPhoto(null);
   }
@@ -118,19 +120,19 @@ export default function BodyTracking() {
       {/* Header */}
       <div className="flex items-center gap-2">
         <Scale size={22} className="text-cyan-400" />
-        <h1 className="text-2xl font-bold">Cuerpo</h1>
+        <h1 className="text-2xl font-bold">{t('body.title')}</h1>
       </div>
 
       {/* Resumen rápido */}
       {latest && (
         <div className="grid grid-cols-3 gap-2">
-          <StatCard label="Último peso" value={`${latest.weightKg} kg`} />
+          <StatCard label={t('body.lastWeight')} value={t('body.weightKg', { value: latest.weightKg })} />
           <StatCard
-            label="Cambio"
+            label={t('body.change')}
             value={
               delta === null ? '—'
-              : delta === 0 ? '= 0 kg'
-              : `${delta > 0 ? '+' : ''}${delta} kg`
+              : delta === 0 ? t('body.changeZero')
+              : t('body.changeValue', { value: `${delta > 0 ? '+' : ''}${delta}` })
             }
             icon={
               delta === null || delta === 0 ? <Minus size={14} className="text-slate-400" />
@@ -143,13 +145,13 @@ export default function BodyTracking() {
               : 'text-green-400'
             }
           />
-          <StatCard label="Registros" value={String(weightEntries.length)} />
+          <StatCard label={t('body.records')} value={String(weightEntries.length)} />
         </div>
       )}
 
       {/* Formulario nuevo pesaje */}
       <section className="bg-slate-800 border border-slate-700/40 rounded-2xl p-4 space-y-3">
-        <h2 className="font-semibold text-sm">Registrar peso</h2>
+        <h2 className="font-semibold text-sm">{t('body.registerWeight')}</h2>
 
         <div className="flex gap-2">
           <input
@@ -164,7 +166,7 @@ export default function BodyTracking() {
               inputMode="decimal"
               value={weight}
               onChange={e => setWeight(e.target.value)}
-              placeholder="75.0"
+              placeholder={t('body.weightPlaceholder')}
               className="w-24 bg-slate-900 border border-slate-700/60 rounded-xl px-3 py-2 text-sm text-center outline-none focus:border-cyan-500"
             />
             <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500">kg</span>
@@ -174,7 +176,7 @@ export default function BodyTracking() {
         <textarea
           value={notes}
           onChange={e => setNotes(e.target.value)}
-          placeholder="Notas: energía, sensaciones, horas de sueño..."
+          placeholder={t('body.notesPlaceholder')}
           rows={2}
           className="w-full bg-slate-900 border border-slate-700/60 rounded-xl px-3 py-2 text-sm placeholder:text-slate-600 resize-none outline-none focus:border-slate-500"
         />
@@ -184,14 +186,14 @@ export default function BodyTracking() {
           disabled={!weight || parseFloat(weight) < 20}
           className="w-full flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-semibold py-2.5 rounded-xl disabled:opacity-50 transition-colors"
         >
-          <Plus size={16} /> Guardar pesaje
+          <Plus size={16} /> {t('body.saveWeight')}
         </button>
       </section>
 
       {/* Gráfica */}
       {sorted.length >= 2 && (
         <section className="bg-slate-800 border border-slate-700/40 rounded-2xl p-4">
-          <h2 className="font-semibold text-sm mb-3">Evolución del peso</h2>
+          <h2 className="font-semibold text-sm mb-3">{t('body.weightEvolution')}</h2>
           <WeightChart entries={sorted} />
         </section>
       )}
@@ -200,7 +202,7 @@ export default function BodyTracking() {
       {sorted.length > 0 && (
         <section className="bg-slate-800 border border-slate-700/40 rounded-2xl overflow-hidden">
           <h2 className="font-semibold text-sm px-4 py-3 border-b border-slate-700/40">
-            Historial de pesajes
+            {t('body.weighInHistory')}
           </h2>
           <ul className="divide-y divide-slate-700/30">
             {[...sorted].reverse().map((entry, i, arr) => {
@@ -218,7 +220,7 @@ export default function BodyTracking() {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-400 mt-0.5">{formatShortDate(entry.date)}</div>
+                    <div className="text-xs text-slate-400 mt-0.5">{formatShortDate(entry.date, t)}</div>
                     {entry.notes && (
                       <div className="text-xs text-slate-500 mt-1 italic">{entry.notes}</div>
                     )}
@@ -245,13 +247,13 @@ export default function BodyTracking() {
         >
           <div className="flex items-center gap-2">
             <Camera size={16} className="text-slate-400" />
-            <span className="font-semibold text-sm">Fotos de progreso</span>
+            <span className="font-semibold text-sm">{t('body.progressPhotos')}</span>
             <span className="text-xs text-slate-500 bg-slate-700 rounded px-1.5 py-0.5">
               {photos.length}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-slate-600">{usedKB} KB / ~5 MB</span>
+            <span className="text-[10px] text-slate-600">{t('body.storageUsage', { used: usedKB })}</span>
             {photosExpanded ? <ChevronUp size={16} className="text-slate-500" /> : <ChevronDown size={16} className="text-slate-500" />}
           </div>
         </button>
@@ -270,7 +272,7 @@ export default function BodyTracking() {
                 onClick={() => fileRef.current?.click()}
                 className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-xl text-sm transition-colors"
               >
-                <Camera size={15} /> Subir foto
+                <Camera size={15} /> {t('body.uploadPhoto')}
               </button>
             </div>
             <input
@@ -284,7 +286,7 @@ export default function BodyTracking() {
             <input
               value={photoNotes}
               onChange={e => setPhotoNotes(e.target.value)}
-              placeholder="Notas de la foto (opcional)"
+              placeholder={t('body.photoNotesPlaceholder')}
               className="w-full bg-slate-900 border border-slate-700/60 rounded-xl px-3 py-2 text-sm outline-none"
             />
 
@@ -292,7 +294,7 @@ export default function BodyTracking() {
             {photosSorted.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-8 text-slate-600">
                 <ImageOff size={32} strokeWidth={1.5} />
-                <span className="text-sm">Sin fotos todavía</span>
+                <span className="text-sm">{t('body.noPhotosYet')}</span>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -304,12 +306,12 @@ export default function BodyTracking() {
                   >
                     <img
                       src={photo.dataUrl}
-                      alt={`Progreso ${photo.date}`}
+                      alt={t('body.progressAlt', { date: photo.date })}
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pt-4 pb-1 px-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="text-[10px] text-white">{formatShortDate(photo.date)}</div>
+                      <div className="text-[10px] text-white">{formatShortDate(photo.date, t)}</div>
                     </div>
                   </button>
                 ))}
@@ -355,6 +357,7 @@ function PhotoViewer({ photo, onClose, onDelete }: {
   onClose: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className="fixed inset-0 bg-black/90 z-30 flex flex-col"
@@ -366,7 +369,7 @@ function PhotoViewer({ photo, onClose, onDelete }: {
         onClick={e => e.stopPropagation()}
       >
         <div>
-          <div className="font-medium text-sm">{formatShortDate(photo.date)}</div>
+          <div className="font-medium text-sm">{formatShortDate(photo.date, t)}</div>
           {photo.notes && (
             <div className="text-xs text-slate-400 mt-0.5">{photo.notes}</div>
           )}
@@ -388,7 +391,7 @@ function PhotoViewer({ photo, onClose, onDelete }: {
       <div className="flex-1 flex items-center justify-center p-4">
         <img
           src={photo.dataUrl}
-          alt={`Progreso ${photo.date}`}
+          alt={t('body.progressAlt', { date: photo.date })}
           className="max-w-full max-h-full object-contain rounded-xl"
           onClick={e => e.stopPropagation()}
         />

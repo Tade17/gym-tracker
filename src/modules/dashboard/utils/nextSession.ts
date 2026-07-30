@@ -1,5 +1,6 @@
 import type { Session, Template } from '../../../types';
 import { addDays, toISODate } from '../../../lib/date';
+import type { T } from '../../../i18n/I18nContext';
 
 export interface NextSessionHint {
   type: 'template' | 'last-week' | 'none';
@@ -15,6 +16,7 @@ export interface NextSessionHint {
 export function getNextSessionHint(
   sessions: Session[],
   templates: Template[],
+  t: T,
   today: string = toISODate(),
 ): NextSessionHint {
   // --- Opción 1: plantillas no usadas esta semana ---
@@ -40,10 +42,10 @@ export function getNextSessionHint(
   if (lastWeekSession) {
     return {
       type: 'last-week',
-      label: lastWeekSession.name ?? 'Sin nombre',
+      label: lastWeekSession.name ?? t('dashboard.noName'),
       date: lastWeekSameDay,
     };
   }
 
-  return { type: 'none', label: 'Sin datos' };
+  return { type: 'none', label: t('dashboard.noData') };
 }

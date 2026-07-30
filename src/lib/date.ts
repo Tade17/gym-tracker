@@ -3,6 +3,8 @@
 // 2) No tienen problemas de zonas horarias.
 // 3) Se serializan a JSON sin sorpresas.
 
+import type { T } from '../i18n/I18nContext';
+
 export function toISODate(d: Date = new Date()): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -31,11 +33,14 @@ export function addDays(iso: string, days: number): string {
   return toISODate(d);
 }
 
-// "Lun 27 may" para mostrar en UI
-const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-export function formatShortDate(iso: string): string {
+// "Lun 27 may" (o "Mon May 27" en inglés) para mostrar en UI.
+// Recibe t() para tomar los nombres de día/mes del locale activo — ver
+// common.daysShort / common.months / common.dateShort en src/i18n/locales.
+export function formatShortDate(iso: string, t: T): string {
   const d = fromISODate(iso);
-  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return t('common.dateShort', {
+    day: t(`common.daysShort.${d.getDay()}`),
+    date: d.getDate(),
+    month: t(`common.months.${d.getMonth()}`),
+  });
 }

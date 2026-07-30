@@ -1,6 +1,8 @@
 // Tipos compartidos por toda la app. Pensar en esto primero es clave en TS:
 // el modelo de datos manda, los componentes lo consumen.
 
+export type Locale = 'es' | 'en';
+
 export type MuscleGroup =
   | 'pecho'
   | 'espalda'
@@ -24,6 +26,11 @@ export interface Exercise {
   name: string;
   muscleGroup: MuscleGroup;
   notes?: string; // el `?` significa "opcional"
+  bankId?: string;          // id original en el banco externo, si se importó de ahí
+  instructions?: string[];  // pasos de ejecución en inglés (importados del banco)
+  instructionsEs?: string[]; // traducción al español, si existe
+  equipment?: string;
+  level?: 'beginner' | 'intermediate' | 'expert';
 }
 
 export interface SetEntry {
@@ -92,10 +99,18 @@ export interface UserProfile {
 
 // ─── MÓDULO 2: NUTRICIÓN ──────────────────────────────────────────────────────
 
-// Alimento de la base de datos local. Macros expresados por 100g.
+// Alimento de la base de datos local.
+// Los macros SIEMPRE se expresan por 100g (estándar nutricional universal).
+// `gramsPerUnit` define cuántos gramos equivale 1 unidad de `unit`:
+//   - Alimentos en gramos: unit='gramos', gramsPerUnit=1 → usuario ingresa gramos reales
+//   - Huevo: unit='unidad', gramsPerUnit=55 → 1 huevo = 55g
+//   - Aceite: unit='cucharadita', gramsPerUnit=5 → 1 cucharadita = 5g
+// Fórmula: totalGrams = qty × gramsPerUnit → kcal = totalGrams × kcalPer100g / 100
 export interface Food {
   id: string;
   name: string;
+  unit: string;           // etiqueta de la unidad ('gramos', 'unidad', 'ml', 'cucharadita', etc.)
+  gramsPerUnit: number;   // gramos que equivale 1 de esa unidad
   kcalPer100g: number;
   proteinPer100g: number;
   carbsPer100g: number;
@@ -105,13 +120,11 @@ export interface Food {
 // Las 5 categorías de comida del día.
 export type MealCategory = 'desayuno' | 'almuerzo' | 'merienda' | 'preentreno' | 'cena';
 
-// Un alimento consumido: referencia al Food + cantidad en gramos.
-// Separamos la referencia de la cantidad para poder editar el alimento base sin
-// perder el historial de consumo.
+// Un alimento consumido: referencia al Food + cantidad en la unidad del alimento.
 export interface FoodEntry {
   id: string;
   foodId: string;
-  grams: number;
+  qty: number;  // cuántas unidades/gramos/tazas consumió el usuario
 }
 
 // Una comida del día: agrupa varias entradas de alimentos.
@@ -120,10 +133,10 @@ export interface Meal {
   entries: FoodEntry[];
 }
 
-// Ingrediente dentro de una receta: referencia a Food + cantidad.
+// Ingrediente dentro de una receta: referencia a Food + cantidad en su unidad.
 export interface RecipeIngredient {
   foodId: string;
-  grams: number;
+  qty: number;
 }
 
 // Receta guardada: nombre + lista de ingredientes con sus cantidades.

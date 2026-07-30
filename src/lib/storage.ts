@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   photos:        'body:photos',
   // Global
   profile:       'user:profile',
+  locale:        'app:locale',
 } as const;
 
 // Calcula cuánto espacio usa localStorage (aproximado en KB).

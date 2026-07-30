@@ -19,7 +19,8 @@ import { calcDay }          from '../../nutrition/utils/macros';
 import { MEAL_CATEGORIES }  from '../../nutrition/constants';
 import { calcStreak, lastNDays } from '../utils/streak';
 import { getNextSessionHint }    from '../utils/nextSession';
-import { SET_TYPE_META }    from '../../training/constants';
+import { SET_TYPE_META_BASE } from '../../training/constants';
+import { useT, useCommon, type T } from '../../../i18n/I18nContext';
 
 const DEFAULT_PROFILE: UserProfile = {
   name: '',
@@ -28,9 +29,9 @@ const DEFAULT_PROFILE: UserProfile = {
   restDayKcal: 2050, creatineReminder: true,
 };
 
-const DAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-
 export default function Dashboard() {
+  const t = useT();
+  const common = useCommon();
   const { sessions, templates }      = useTrainingData();
   const { dayLogs, goals, foods }    = useNutritionData();
   const { weightEntries }            = useBodyData();
@@ -41,8 +42,8 @@ export default function Dashboard() {
 
   const today      = toISODate();
   const todayDate  = fromISODate(today);
-  const dayName    = DAYS_ES[todayDate.getDay()];
-  const greeting   = greetingByHour(todayDate.getHours());
+  const dayName    = common.days[todayDate.getDay()];
+  const greeting   = greetingByHour(todayDate.getHours(), t);
 
   // ── Entrenamiento de hoy ────────────────────────────────────────────────
   const todaySession = useMemo(
@@ -52,7 +53,7 @@ export default function Dashboard() {
   const effectiveSetsToday = useMemo(() => {
     if (!todaySession) return 0;
     return todaySession.exercises.reduce(
-      (acc, e) => acc + e.sets.filter(s => s.done && SET_TYPE_META[s.type].countsAsEffective).length,
+      (acc, e) => acc + e.sets.filter(s => s.done && SET_TYPE_META_BASE[s.type].countsAsEffective).length,
       0,
     );
   }, [todaySession]);
@@ -84,8 +85,8 @@ export default function Dashboard() {
 
   // ── Próxima sesión ──────────────────────────────────────────────────────
   const nextHint = useMemo(
-    () => getNextSessionHint(sessions, templates, today),
-    [sessions, templates, today],
+    () => getNextSessionHint(sessions, templates, t, today),
+    [sessions, templates, t, today],
   );
 
   // ── Creatina ────────────────────────────────────────────────────────────
@@ -103,17 +104,17 @@ export default function Dashboard() {
       <header className="pt-1">
         <p className="text-slate-400 text-sm">{greeting}</p>
         <h1 className="text-2xl font-bold">
-          {profile.name ? profile.name : 'Mi Dashboard'} 👋
+          {profile.name ? profile.name : t('dashboard.defaultName')} 👋
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          {dayName} · {formatShortDate(today)}
+          {dayName} · {formatShortDate(today, t)}
         </p>
         {!profile.name && (
           <Link
             to="/ajustes"
             className="inline-flex items-center gap-1 text-xs text-cyan-400 mt-1 hover:text-cyan-300"
           >
-            Configura tu nombre en Ajustes →
+            {t('dashboard.configureNameLink')}
           </Link>
         )}
       </header>
@@ -135,8 +136,8 @@ export default function Dashboard() {
           </div>
           <Pill size={16} className="shrink-0" />
           <div className="flex-1 text-left">
-            <span className="font-medium text-sm">Creatina · 3–5 g</span>
-            {creatineTaken && <span className="ml-2 text-xs text-green-400">✓ tomada hoy</span>}
+            <span className="font-medium text-sm">{t('dashboard.creatineLabel')}</span>
+            {creatineTaken && <span className="ml-2 text-xs text-green-400">{t('dashboard.creatineTakenToday')}</span>}
           </div>
         </button>
       )}
@@ -146,13 +147,13 @@ export default function Dashboard() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/40">
           <div className="flex items-center gap-2">
             <Dumbbell size={16} className="text-cyan-400" />
-            <span className="font-semibold text-sm">Entreno hoy</span>
+            <span className="font-semibold text-sm">{t('dashboard.trainingToday')}</span>
           </div>
           <Link
             to={`/sesion/${today}`}
             className="flex items-center gap-1 text-xs text-cyan-400 hover:text-cyan-300"
           >
-            {todaySession ? 'Ver sesión' : 'Comenzar'} <ChevronRight size={13} />
+            {todaySession ? t('dashboard.viewSession') : t('dashboard.start')} <ChevronRight size={13} />
           </Link>
         </div>
 
@@ -160,10 +161,10 @@ export default function Dashboard() {
           {todaySession && todaySession.exercises.length > 0 ? (
             <div className="space-y-1">
               <p className="font-medium">
-                {todaySession.name ?? 'Sesión sin nombre'}
+                {todaySession.name ?? t('dashboard.noSessionName')}
               </p>
               <p className="text-xs text-slate-400">
-                {todaySession.exercises.length} ejercicios · {effectiveSetsToday} series efectivas
+                {t('dashboard.exercisesSetsSummary', { count: todaySession.exercises.length, sets: effectiveSetsToday })}
               </p>
               {/* Progreso de ejercicios completados */}
               <div className="flex gap-1 mt-2">
@@ -184,11 +185,13 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="text-sm text-slate-400 flex items-center gap-2">
-              <span>Sin sesión registrada</span>
+              <span>{t('dashboard.noSessionRegistered')}</span>
               {nextHint.type !== 'none' && (
                 <span className="text-xs bg-slate-700 rounded-lg px-2 py-0.5 text-slate-300 flex items-center gap-1">
                   <Zap size={10} />
-                  {nextHint.type === 'template' ? `Plantilla: ${nextHint.label}` : `Sem pasada: ${nextHint.label}`}
+                  {nextHint.type === 'template'
+                    ? t('dashboard.templateHint', { name: nextHint.label })
+                    : t('dashboard.lastWeekHint', { name: nextHint.label })}
                 </span>
               )}
             </div>
@@ -201,13 +204,13 @@ export default function Dashboard() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/40">
           <div className="flex items-center gap-2">
             <Apple size={16} className="text-cyan-400" />
-            <span className="font-semibold text-sm">Nutrición hoy</span>
+            <span className="font-semibold text-sm">{t('dashboard.nutritionToday')}</span>
           </div>
           <Link
             to={`/nutricion/${today}`}
             className="flex items-center gap-1 text-xs text-cyan-400 hover:text-cyan-300"
           >
-            {todayLog ? 'Ver detalle' : 'Registrar'} <ChevronRight size={13} />
+            {todayLog ? t('dashboard.viewDetail') : t('dashboard.register')} <ChevronRight size={13} />
           </Link>
         </div>
 
@@ -215,7 +218,7 @@ export default function Dashboard() {
           {/* Barra de calorías prominente */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-400">Calorías</span>
+              <span className="text-slate-400">{t('dashboard.calories')}</span>
               <span>
                 <span className={todayMacros.kcal > activeGoal.kcal ? 'text-red-400 font-semibold' : 'text-slate-200'}>
                   {Math.round(todayMacros.kcal)}
@@ -236,15 +239,15 @@ export default function Dashboard() {
           {/* Macros en fila */}
           <div className="grid grid-cols-3 gap-2">
             <MiniMacro
-              label="Proteína" current={todayMacros.protein}
+              label={t('dashboard.protein')} current={todayMacros.protein}
               target={activeGoal.protein} unit="g" color="bg-blue-400"
             />
             <MiniMacro
-              label="Carbos"   current={todayMacros.carbs}
+              label={t('dashboard.carbs')}   current={todayMacros.carbs}
               target={activeGoal.carbs}   unit="g" color="bg-yellow-400"
             />
             <MiniMacro
-              label="Grasas"   current={todayMacros.fat}
+              label={t('dashboard.fats')}   current={todayMacros.fat}
               target={activeGoal.fat}     unit="g" color="bg-pink-400"
             />
           </div>
@@ -275,18 +278,18 @@ export default function Dashboard() {
         <div className="bg-slate-800 border border-slate-700/40 rounded-2xl px-4 py-3 space-y-2">
           <div className="flex items-center gap-1.5">
             <Flame size={15} className="text-orange-400" />
-            <span className="text-xs text-slate-400 font-medium">Racha</span>
+            <span className="text-xs text-slate-400 font-medium">{t('dashboard.streak')}</span>
           </div>
           <p className="text-3xl font-bold">
             {streak}
-            <span className="text-base font-normal text-slate-400 ml-1">días</span>
+            <span className="text-base font-normal text-slate-400 ml-1">{t('dashboard.days')}</span>
           </p>
           {/* Puntos últimos 7 días */}
           <div className="flex gap-1">
             {last7.map(({ date, trained }) => (
               <div
                 key={date}
-                title={formatShortDate(date)}
+                title={formatShortDate(date, t)}
                 className={`flex-1 h-2 rounded-full ${trained ? 'bg-orange-400' : 'bg-slate-700'}`}
               />
             ))}
@@ -297,7 +300,7 @@ export default function Dashboard() {
         <div className="bg-slate-800 border border-slate-700/40 rounded-2xl px-4 py-3 space-y-2">
           <div className="flex items-center gap-1.5">
             <Scale size={15} className="text-cyan-400" />
-            <span className="text-xs text-slate-400 font-medium">Peso</span>
+            <span className="text-xs text-slate-400 font-medium">{t('dashboard.weight')}</span>
           </div>
           {lastWeight ? (
             <>
@@ -316,15 +319,15 @@ export default function Dashboard() {
                   weightDelta === null || weightDelta === 0 ? 'text-slate-500'
                   : weightDelta > 0 ? 'text-red-400' : 'text-green-400'
                 }>
-                  {weightDelta === null ? 'sin comparativa'
-                  : weightDelta === 0 ? 'sin cambio'
-                  : `${weightDelta > 0 ? '+' : ''}${weightDelta} kg`}
+                  {weightDelta === null ? t('dashboard.noComparison')
+                  : weightDelta === 0 ? t('dashboard.noChange')
+                  : t('dashboard.weightDeltaValue', { value: `${weightDelta > 0 ? '+' : ''}${weightDelta}` })}
                 </span>
               </div>
             </>
           ) : (
             <Link to="/cuerpo" className="text-sm text-slate-500 hover:text-slate-300">
-              Registra tu peso →
+              {t('dashboard.registerWeightLink')}
             </Link>
           )}
         </div>
@@ -341,10 +344,10 @@ export default function Dashboard() {
               <CalendarDays size={18} className="text-cyan-400" />
             </div>
             <div>
-              <p className="text-xs text-slate-400">Próxima sesión sugerida</p>
+              <p className="text-xs text-slate-400">{t('dashboard.nextSessionSuggested')}</p>
               <p className="font-semibold text-sm">{nextHint.label}</p>
               {nextHint.type === 'last-week' && nextHint.date && (
-                <p className="text-[10px] text-slate-500">Semana pasada este mismo día</p>
+                <p className="text-[10px] text-slate-500">{t('dashboard.lastWeekSameDay')}</p>
               )}
             </div>
           </div>
@@ -354,10 +357,10 @@ export default function Dashboard() {
 
       {/* ── Links rápidos ────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 gap-2">
-        <QuickLink to="/historial"     icon={<BarChart2 size={16} />}  label="Historial entreno" />
-        <QuickLink to="/ejercicios"    icon={<Dumbbell  size={16} />}  label="Ejercicios"         />
-        <QuickLink to="/alimentos"     icon={<Apple     size={16} />}  label="Alimentos"          />
-        <QuickLink to="/plantillas"    icon={<CalendarDays size={16}/>} label="Plantillas"        />
+        <QuickLink to="/historial"     icon={<BarChart2 size={16} />}  label={t('dashboard.historyLink')} />
+        <QuickLink to="/ejercicios"    icon={<Dumbbell  size={16} />}  label={t('dashboard.exercisesLink')}         />
+        <QuickLink to="/alimentos"     icon={<Apple     size={16} />}  label={t('dashboard.foodsLink')}          />
+        <QuickLink to="/plantillas"    icon={<CalendarDays size={16}/>} label={t('dashboard.templatesLink')}        />
       </div>
 
     </div>
@@ -404,8 +407,8 @@ function QuickLink({ to, icon, label }: {
   );
 }
 
-function greetingByHour(h: number): string {
-  if (h >= 5  && h < 12) return 'Buenos días';
-  if (h >= 12 && h < 19) return 'Buenas tardes';
-  return 'Buenas noches';
+function greetingByHour(h: number, t: T): string {
+  if (h >= 5  && h < 12) return t('dashboard.greetingMorning');
+  if (h >= 12 && h < 19) return t('dashboard.greetingAfternoon');
+  return t('dashboard.greetingNight');
 }

@@ -11,10 +11,17 @@ export function addTotals(a: MacroTotals, b: MacroTotals): MacroTotals {
 
 export const ZERO_TOTALS: MacroTotals = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
-// Calcula los macros de una entrada (alimento + gramos consumidos).
-// Regla de tres: si 100g tienen X kcal, N gramos tienen N/100 * X kcal.
+// Fórmula universal:
+//   totalGrams = qty × gramsPerUnit
+//   macros     = totalGrams × macroPer100g / 100
+//
+// Ejemplos:
+//   3 huevos  → 3 × 55g = 165g → 165 × 140/100 = 231 kcal
+//   150g pollo → 150 × 1g = 150g → 150 × 165/100 = 247.5 kcal
+//   3 cucharaditas aceite → 3 × 5g = 15g → 15 × 884/100 = 132.6 kcal
 export function calcEntry(entry: FoodEntry, food: Food): MacroTotals {
-  const f = entry.grams / 100;
+  const grams = entry.qty * food.gramsPerUnit;
+  const f = grams / 100;
   return {
     kcal:    Math.round(food.kcalPer100g    * f * 10) / 10,
     protein: Math.round(food.proteinPer100g * f * 10) / 10,
@@ -31,8 +38,6 @@ export function calcMeal(meal: Meal, foodMap: Map<string, Food>): MacroTotals {
   }, ZERO_TOTALS);
 }
 
-// Calcula los macros de una receta según el porcentaje de porción.
-// portionPct=100 → receta completa; portionPct=80 → el 80% de cada ingrediente.
 export function calcRecipeUse(
   recipe: Recipe,
   foodMap: Map<string, Food>,
@@ -42,15 +47,11 @@ export function calcRecipeUse(
   return recipe.ingredients.reduce((acc, ing) => {
     const food = foodMap.get(ing.foodId);
     if (!food) return acc;
-    const scaledGrams = ing.grams * factor;
-    const m = calcEntry({ id: '', foodId: ing.foodId, grams: scaledGrams }, food);
+    const m = calcEntry({ id: '', foodId: ing.foodId, qty: ing.qty * factor }, food);
     return addTotals(acc, m);
   }, ZERO_TOTALS);
 }
 
-// calcDay suma comidas individuales + usos de receta.
-// recipeMap es opcional para mantener compatibilidad hacia atrás con
-// los sitios del código que aún no pasan recetas (Dashboard, etc.).
 export function calcDay(
   log: DayLog,
   foodMap: Map<string, Food>,
@@ -60,9 +61,7 @@ export function calcDay(
     (acc, meal) => addTotals(acc, calcMeal(meal, foodMap)),
     ZERO_TOTALS,
   );
-
   if (!recipeMap || !log.recipeUses?.length) return mealsTotals;
-
   return log.recipeUses.reduce((acc, ru) => {
     const recipe = recipeMap.get(ru.recipeId);
     if (!recipe) return acc;
@@ -70,7 +69,13 @@ export function calcDay(
   }, mealsTotals);
 }
 
-// Redondea a 1 decimal para mostrar en UI.
 export function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+// Muestra la cantidad con su unidad de forma legible.
+export function displayQty(qty: number, food: Food): string {
+  if (food.unit === 'gramos') return `${qty}g`;
+  if (food.unit === 'ml')     return `${qty}ml`;
+  return `${qty} ${food.unit}`;
 }

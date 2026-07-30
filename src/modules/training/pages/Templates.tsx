@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
-import type { Template, TemplateExercise, SetType } from '../../../types';
+import type { Template, TemplateExercise, SetType, MuscleGroup } from '../../../types';
 import { useTrainingData } from '../TrainingDataContext';
-import { MUSCLE_LABEL, SET_TYPES_ORDERED, SET_TYPE_META } from '../constants';
+import { buildMuscleLabel, SET_TYPES_ORDERED, buildSetTypeMeta } from '../constants';
 import { uid } from '../../../lib/id';
+import { useT } from '../../../i18n/I18nContext';
 
 // CRUD de plantillas de rutina. Una plantilla guarda la estructura de una sesión
 // (ejercicios + tipos de serie planificados) sin pesos concretos.
 export default function Templates() {
+  const t = useT();
   const { templates, setTemplates, exercises } = useTrainingData();
   const [editing, setEditing] = useState<Template | null>(null);
 
@@ -15,18 +17,18 @@ export default function Templates() {
     setEditing({ id: uid(), name: '', exercises: [] });
   }
 
-  function save(t: Template) {
+  function save(tpl: Template) {
     setTemplates(prev => {
-      if (prev.some(p => p.id === t.id)) {
-        return prev.map(p => p.id === t.id ? t : p);
+      if (prev.some(p => p.id === tpl.id)) {
+        return prev.map(p => p.id === tpl.id ? tpl : p);
       }
-      return [...prev, t];
+      return [...prev, tpl];
     });
     setEditing(null);
   }
 
   function remove(id: string) {
-    if (!confirm('¿Eliminar plantilla?')) return;
+    if (!confirm(t('training.templates.confirmDelete'))) return;
     setTemplates(prev => prev.filter(p => p.id !== id));
   }
 
@@ -44,32 +46,32 @@ export default function Templates() {
   return (
     <div className="space-y-3">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Plantillas</h1>
+        <h1 className="text-2xl font-bold">{t('training.templates.title')}</h1>
         <button
           onClick={startNew}
           className="bg-cyan-500 text-slate-900 font-semibold px-3 py-1.5 rounded-lg text-sm"
-        >+ Nueva</button>
+        >{t('training.templates.newBtn')}</button>
       </header>
 
       {templates.length === 0 ? (
         <p className="text-slate-500 text-sm text-center py-8">
-          Crea una plantilla para no reescribir los ejercicios cada día.
+          {t('training.templates.emptyHint')}
         </p>
       ) : (
         <ul className="space-y-2">
-          {templates.map(t => (
-            <li key={t.id} className="bg-slate-800 rounded-lg p-3 flex items-center justify-between">
+          {templates.map(tpl => (
+            <li key={tpl.id} className="bg-slate-800 rounded-lg p-3 flex items-center justify-between">
               <div>
-                <div className="font-medium">{t.name}</div>
-                <div className="text-xs text-slate-400">{t.exercises.length} ejercicios</div>
+                <div className="font-medium">{tpl.name}</div>
+                <div className="text-xs text-slate-400">{t('training.templates.exercisesCount', { count: tpl.exercises.length })}</div>
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={() => setEditing(t)}
+                  onClick={() => setEditing(tpl)}
                   className="text-cyan-400 text-sm px-2"
-                >Editar</button>
+                >{t('common.edit')}</button>
                 <button
-                  onClick={() => remove(t.id)}
+                  onClick={() => remove(tpl.id)}
                   className="text-red-400 text-sm px-2"
                 >✕</button>
               </div>
@@ -83,12 +85,14 @@ export default function Templates() {
 
 interface EditorProps {
   initial: Template;
-  exercises: { id: string; name: string; muscleGroup: keyof typeof MUSCLE_LABEL }[];
+  exercises: { id: string; name: string; muscleGroup: MuscleGroup }[];
   onSave: (t: Template) => void;
   onCancel: () => void;
 }
 
 function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
+  const t = useT();
+  const SET_TYPE_META = useMemo(() => buildSetTypeMeta(t), [t]);
   const [name, setName] = useState(initial.name);
   const [list, setList] = useState<TemplateExercise[]>(initial.exercises);
   const [showPicker, setShowPicker] = useState(false);
@@ -144,11 +148,11 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
   return (
     <div className="space-y-3">
       <header className="flex items-center gap-2">
-        <button onClick={onCancel} className="text-slate-400">← Atrás</button>
+        <button onClick={onCancel} className="text-slate-400">{t('training.templates.back')}</button>
         <input
           value={name}
           onChange={e => setName(e.target.value)}
-          placeholder="Nombre de la plantilla"
+          placeholder={t('training.templates.namePlaceholder')}
           autoFocus
           className="flex-1 text-xl font-bold bg-transparent border-b border-slate-700 outline-none"
         />
@@ -160,13 +164,13 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
           return (
             <li key={exIdx} className="bg-slate-800 rounded-lg p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="font-medium flex-1 min-w-0 truncate">{ex?.name ?? '(eliminado)'}</div>
+                <div className="font-medium flex-1 min-w-0 truncate">{ex?.name ?? t('training.templates.deletedExercise')}</div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => moveExerciseAt(exIdx, -1)}
                     disabled={exIdx === 0}
                     className="text-slate-500 hover:text-cyan-400 disabled:opacity-20 disabled:cursor-default transition-colors p-1"
-                    aria-label="Mover arriba"
+                    aria-label={t('training.templates.moveUp')}
                   >
                     <ArrowUp size={13} />
                   </button>
@@ -174,7 +178,7 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
                     onClick={() => moveExerciseAt(exIdx, 1)}
                     disabled={exIdx === list.length - 1}
                     className="text-slate-500 hover:text-cyan-400 disabled:opacity-20 disabled:cursor-default transition-colors p-1"
-                    aria-label="Mover abajo"
+                    aria-label={t('training.templates.moveDown')}
                   >
                     <ArrowDown size={13} />
                   </button>
@@ -211,12 +215,12 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
                 ))}
               </div>
               <div className="flex flex-wrap gap-1">
-                {SET_TYPES_ORDERED.map(t => (
+                {SET_TYPES_ORDERED.map(st => (
                   <button
-                    key={t}
-                    onClick={() => addSet(exIdx, t)}
-                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SET_TYPE_META[t].color} opacity-70`}
-                  >+ {SET_TYPE_META[t].short}</button>
+                    key={st}
+                    onClick={() => addSet(exIdx, st)}
+                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SET_TYPE_META[st].color} opacity-70`}
+                  >+ {SET_TYPE_META[st].short}</button>
                 ))}
               </div>
             </li>
@@ -227,13 +231,13 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
       <button
         onClick={() => setShowPicker(true)}
         className="w-full bg-slate-700 text-slate-200 py-2 rounded-lg"
-      >+ Añadir ejercicio</button>
+      >{t('training.templates.addExerciseBtn')}</button>
 
       <button
         disabled={!name.trim()}
         onClick={() => onSave({ ...initial, name: name.trim(), exercises: list })}
         className="w-full bg-cyan-500 text-slate-900 font-semibold py-2 rounded-lg disabled:opacity-50"
-      >Guardar plantilla</button>
+      >{t('training.templates.saveTemplate')}</button>
 
       {showPicker && (
         <ExercisePickerModal
@@ -249,10 +253,12 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
 // ─── Exercise picker con buscador ─────────────────────────────────────────────
 
 function ExercisePickerModal({ exercises, onPick, onClose }: {
-  exercises: { id: string; name: string; muscleGroup: keyof typeof MUSCLE_LABEL }[];
+  exercises: { id: string; name: string; muscleGroup: MuscleGroup }[];
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
+  const MUSCLE_LABEL = useMemo(() => buildMuscleLabel(t), [t]);
   const [query, setQuery] = useState('');
 
   const filtered = [...exercises]
@@ -268,12 +274,12 @@ function ExercisePickerModal({ exercises, onPick, onClose }: {
         className="bg-slate-800 rounded-2xl p-4 w-full max-w-md space-y-3"
         onClick={e => e.stopPropagation()}
       >
-        <h2 className="text-base font-semibold">Elegir ejercicio</h2>
+        <h2 className="text-base font-semibold">{t('training.templates.pickExerciseTitle')}</h2>
         <input
           autoFocus
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Buscar ejercicio..."
+          placeholder={t('training.templates.searchPlaceholder')}
           className="w-full bg-slate-900 border border-slate-700/60 rounded-xl px-3 py-2 text-sm outline-none"
         />
         <ul className="overflow-y-auto max-h-60 space-y-1">
@@ -290,12 +296,12 @@ function ExercisePickerModal({ exercises, onPick, onClose }: {
           ))}
           {filtered.length === 0 && (
             <li className="text-center text-slate-500 text-sm py-6">
-              Sin resultados para "{query}"
+              {t('training.templates.noResults', { query })}
             </li>
           )}
         </ul>
         <button onClick={onClose} className="w-full bg-slate-700 py-2.5 rounded-xl text-sm">
-          Cancelar
+          {t('common.cancel')}
         </button>
       </div>
     </div>

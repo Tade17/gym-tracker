@@ -1,5 +1,5 @@
 import type { Session, ExerciseEntry, SetEntry } from '../../../types';
-import { SET_TYPE_META } from '../constants';
+import { SET_TYPE_META_BASE } from '../constants';
 import { startOfWeek, addDays } from '../../../lib/date';
 
 // "Top efectivo" = el mejor set efectivo (peso * reps), excluyendo warmups.
@@ -13,7 +13,7 @@ export interface TopEffective {
 export function topEffectiveSet(entry: ExerciseEntry): TopEffective | null {
   let best: TopEffective | null = null;
   for (const s of entry.sets) {
-    if (!SET_TYPE_META[s.type].countsAsEffective) continue;
+    if (!SET_TYPE_META_BASE[s.type].countsAsEffective) continue;
     if (!s.done) continue;
     if (s.weight <= 0 || s.reps <= 0) continue;
     const vol = s.weight * s.reps;

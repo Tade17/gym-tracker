@@ -1,4 +1,5 @@
 import type { SetType, MuscleGroup } from '../../types';
+import type { T } from '../../i18n/I18nContext';
 
 export interface SetTypeMeta {
   label: string;
@@ -10,62 +11,68 @@ export interface SetTypeMeta {
   defaultRestSec: number;
 }
 
-export const SET_TYPE_META: Record<SetType, SetTypeMeta> = {
+// Datos no traducibles (short/color/countsAsEffective/defaultRestSec). El texto
+// (label/description/rirTarget) sale de los diccionarios de i18n vía buildSetTypeMeta().
+interface SetTypeMetaBase {
+  short: string;
+  color: string;
+  countsAsEffective: boolean;
+  defaultRestSec: number;
+}
+
+export const SET_TYPE_META_BASE: Record<SetType, SetTypeMetaBase> = {
   warmup: {
-    label: 'Aproximación',
     short: 'W',
-    description: 'Series de calentamiento con poco peso. No cuentan en el volumen efectivo.',
-    rirTarget: 'calentamiento',
     color: 'bg-slate-600 text-slate-200',
     countsAsEffective: false,
     defaultRestSec: 75,
   },
   topset: {
-    label: 'Top Set',
     short: 'TS',
-    description: 'Tu serie más pesada del ejercicio. El máximo que puedes mover con 0-1 reps en reserva (RIR 0-1). El BO y BO2 se calculan a partir de este peso.',
-    rirTarget: 'RIR 0-1',
     color: 'bg-red-500 text-white',
     countsAsEffective: true,
     defaultRestSec: 210,
   },
   backoff: {
-    label: 'Back-off',
     short: 'BO',
-    description: 'Serie al 80% del Top Set. Más volumen con algo menos de intensidad (RIR 1-2). Se calcula automáticamente.',
-    rirTarget: 'RIR 1-2',
     color: 'bg-orange-500 text-white',
     countsAsEffective: true,
     defaultRestSec: 165,
   },
   backoff2: {
-    label: 'Back-off 2',
     short: 'BO2',
-    description: 'Serie al 80% del BO (≈64% del TS). Acumula más volumen con más reps en reserva (RIR 2-3).',
-    rirTarget: 'RIR 2-3',
     color: 'bg-amber-500 text-slate-900',
     countsAsEffective: true,
     defaultRestSec: 120,
   },
   normal: {
-    label: 'Serie 3×',
     short: '3×',
-    description: 'Para ejercicios de aislamiento: 3 series con el mismo peso y reps (ej. 3×12). Descanso corto entre series.',
-    rirTarget: 'RIR 1-3',
     color: 'bg-cyan-500 text-slate-900',
     countsAsEffective: true,
     defaultRestSec: 90,
   },
   pump: {
-    label: 'Pump',
     short: 'P',
-    description: 'Serie finisher de alto volumen. Poco peso, muchas reps, sensación de congestión máxima. Descanso mínimo.',
-    rirTarget: 'al fallo',
     color: 'bg-fuchsia-500 text-white',
     countsAsEffective: true,
     defaultRestSec: 60,
   },
 };
+
+// Construye el Record<SetType, SetTypeMeta> completo, combinando los datos no traducibles
+// de SET_TYPE_META_BASE con el copy traducido (label/description/rirTarget) via t().
+export function buildSetTypeMeta(t: T): Record<SetType, SetTypeMeta> {
+  const result = {} as Record<SetType, SetTypeMeta>;
+  (Object.keys(SET_TYPE_META_BASE) as SetType[]).forEach(type => {
+    result[type] = {
+      ...SET_TYPE_META_BASE[type],
+      label: t(`training.setTypeMeta.${type}.label`),
+      description: t(`training.setTypeMeta.${type}.description`),
+      rirTarget: t(`training.setTypeMeta.${type}.rirTarget`),
+    };
+  });
+  return result;
+}
 
 export const SET_TYPES_ORDERED: SetType[] = [
   'warmup', 'topset', 'backoff', 'backoff2', 'normal', 'pump',
@@ -82,28 +89,36 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
   'biceps', 'triceps', 'pantorrillas', 'core', 'antebrazo', 'otro',
 ];
 
-export const MUSCLE_LABEL: Record<MuscleGroup, string> = {
-  pecho:       'Pecho',
-  espalda:     'Espalda',
-  hombros:     'Hombros',
-  cuadriceps:  'Cuádriceps',
-  isquios:     'Isquiotibiales',
-  gluteos:     'Glúteos',
-  biceps:      'Bíceps',
-  triceps:     'Tríceps',
-  pantorrillas:'Pantorrillas',
-  core:        'Core / Abdominales',
-  antebrazo:   'Antebrazo',
-  otro:        'Otro',
+// Construye el Record<MuscleGroup, string> traducido.
+export function buildMuscleLabel(t: T): Record<MuscleGroup, string> {
+  const result = {} as Record<MuscleGroup, string>;
+  MUSCLE_GROUPS.forEach(g => {
+    result[g] = t(`training.muscleLabel.${g}`);
+  });
+  return result;
+}
+
+export interface TimerPreset {
+  label: string;
+  seconds: number;
+}
+
+const TIMER_PRESET_IDS = ['rampUp', 'postTS', 'postBO', 'postBO2', 'isolation'] as const;
+const TIMER_PRESET_SECONDS: Record<(typeof TIMER_PRESET_IDS)[number], number> = {
+  rampUp: 75,
+  postTS: 210,
+  postBO: 165,
+  postBO2: 120,
+  isolation: 90,
 };
 
-export const TIMER_PRESETS: { label: string; seconds: number }[] = [
-  { label: 'Ramp-up',      seconds: 75  },
-  { label: 'Post TS',      seconds: 210 },
-  { label: 'Post BO',      seconds: 165 },
-  { label: 'Post BO2',     seconds: 120 },
-  { label: 'Aislamiento',  seconds: 90  },
-];
+// Construye la lista de presets del temporizador con el label traducido.
+export function buildTimerPresets(t: T): TimerPreset[] {
+  return TIMER_PRESET_IDS.map(id => ({
+    label: t(`training.timerPresets.${id}`),
+    seconds: TIMER_PRESET_SECONDS[id],
+  }));
+}
 
 export const CARDIO_TYPES = [
   'Cinta de correr',

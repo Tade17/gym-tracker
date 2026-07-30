@@ -1,0 +1,16 @@
+export const common = {
+  appTitle: 'Entrenamiento',
+  cancel: 'Cancelar',
+  save: 'Guardar',
+  delete: 'Eliminar',
+  edit: 'Editar',
+  search: 'Buscar',
+  back: 'Volver',
+  confirm: 'Confirmar',
+  add: 'Añadir',
+  close: 'Cerrar',
+  months: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  daysShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
+  dateShort: '{{day}} {{date}} {{month}}',
+};

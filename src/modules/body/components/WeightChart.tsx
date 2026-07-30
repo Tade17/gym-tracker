@@ -1,5 +1,6 @@
 import type { WeightEntry } from '../../../types';
 import { fromISODate } from '../../../lib/date';
+import { useT, useCommon } from '../../../i18n/I18nContext';
 
 interface Props {
   entries: WeightEntry[]; // ya ordenados de más antiguo a más reciente
@@ -21,13 +22,14 @@ const PAD = { top: 16, right: 20, bottom: 40, left: 44 };
 const CHART_W = W - PAD.left - PAD.right;
 const CHART_H = H - PAD.top - PAD.bottom;
 
-const MONTHS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-
 export default function WeightChart({ entries }: Props) {
+  const t = useT();
+  const common = useCommon();
+
   if (entries.length < 2) {
     return (
       <div className="flex items-center justify-center h-32 text-slate-500 text-sm">
-        Registra al menos 2 pesajes para ver la gráfica
+        {t('body.chartEmptyState')}
       </div>
     );
   }
@@ -78,14 +80,14 @@ export default function WeightChart({ entries }: Props) {
 
   function formatDate(iso: string): string {
     const d = fromISODate(iso);
-    return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+    return `${d.getDate()} ${common.months[d.getMonth()]}`;
   }
 
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       width="100%"
-      aria-label="Gráfica de evolución del peso"
+      aria-label={t('body.chartAriaLabel')}
     >
       {/* Grid lines horizontales */}
       {yTicks.map(({ y }) => (

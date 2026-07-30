@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { Home, Dumbbell, Apple, Scale, Settings2 } from 'lucide-react';
 import { toISODate } from '../lib/date';
+import { useT } from '../i18n';
 
 export default function Layout() {
   return (
@@ -15,15 +16,16 @@ export default function Layout() {
 
 function BottomNav() {
   const today = toISODate();
+  const t = useT();
 
   // 5 tabs — Dashboard como punto de entrada, el resto por módulo.
   // Historial y Biblioteca están accesibles desde Dashboard y desde cada módulo.
   const tabs = [
-    { to: '/',                   label: 'Hoy',       icon: Home,      end: true },
-    { to: `/sesion/${today}`,    label: 'Entreno',   icon: Dumbbell,  end: false },
-    { to: `/nutricion/${today}`, label: 'Nutrición', icon: Apple,     end: false },
-    { to: '/cuerpo',             label: 'Cuerpo',    icon: Scale,     end: false },
-    { to: '/ajustes',            label: 'Ajustes',   icon: Settings2, end: false },
+    { to: '/',                   label: t('nav.today'),      icon: Home,      end: true },
+    { to: `/sesion/${today}`,    label: t('nav.training'),   icon: Dumbbell,  end: false },
+    { to: `/nutricion/${today}`, label: t('nav.nutrition'),  icon: Apple,     end: false },
+    { to: '/cuerpo',             label: t('nav.body'),       icon: Scale,     end: false },
+    { to: '/ajustes',            label: t('nav.settings'),   icon: Settings2, end: false },
   ];
 
   return (
