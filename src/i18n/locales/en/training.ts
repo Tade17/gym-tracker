@@ -146,6 +146,7 @@ export const training: TranslationDict['training'] = {
     beatsPrevTooltip: 'Beats last week',
     markDone: 'Mark as done',
     removeSet: 'Remove set',
+    oneRepMax: 'Est. 1RM: {{value}} kg',
   },
   exerciseLibrary: {
     title: 'Exercises',
@@ -210,6 +211,7 @@ export const training: TranslationDict['training'] = {
     emptyState: 'No Top Sets logged yet for any exercise. Mark a set as Top Set and complete it to start seeing your progress here.',
     backToList: '← Back to list',
     noChange: 'No change',
+    oneRepMax: 'Est. 1RM (Epley): {{value}} kg',
     topSetHint: 'Plots the Top Set (RIR 0-1) weight from each logged session.',
     chartEmptyState: 'You need at least 2 sessions with a logged Top Set for this exercise to see the chart.',
     chartAriaLabel: 'Top Set progress chart',

@@ -5,6 +5,7 @@ import { buildSetTypeMeta, SET_TYPES_ORDERED, roundTo2_5 } from '../constants';
 import SetTypeBadge from './SetTypeBadge';
 import { uid } from '../../../lib/id';
 import { findPreviousWeekEntry, setBeatsPrevious, topEffectiveSet } from '../utils/progression';
+import { estimate1RM } from '../utils/oneRepMax';
 import { useT } from '../../../i18n/I18nContext';
 
 interface Props {
@@ -274,11 +275,13 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
   // Indicador de peso auto-calculado: muestra "calc" si el set es BO/BO2 y tiene peso > 0
   // pero aún no fue marcado como done (puede haber sido auto-rellenado).
   const isAutoCalc = (set.type === 'backoff' || set.type === 'backoff2') && set.weight > 0 && !set.done;
+  const oneRepMax = set.type === 'topset' ? estimate1RM(set.weight, set.reps) : 0;
 
   return (
-    <div className={`flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors ${
+    <div className={`rounded-lg transition-colors px-2 py-1.5 ${
       set.done ? 'bg-slate-900/80' : 'bg-slate-900/30'
     }`}>
+    <div className="flex items-center gap-2">
       <span className="text-slate-600 text-xs w-4 text-center">{index}</span>
 
       <SetTypeBadge type={set.type} />
@@ -343,6 +346,13 @@ function SetRow({ index, set, beatsPrev, onChange, onRemove, onToggleDone }: Set
       >
         <X size={13} />
       </button>
+    </div>
+
+    {oneRepMax > 0 && (
+      <div className="pl-6 pt-1 text-[10px] text-slate-500">
+        {t('training.exerciseBlock.oneRepMax', { value: oneRepMax })}
+      </div>
+    )}
     </div>
   );
 }

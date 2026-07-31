@@ -1,13 +1,15 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import type { WeightEntry, ProgressPhoto } from '../../types';
+import type { WeightEntry, ProgressPhoto, BodyMeasurement } from '../../types';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { STORAGE_KEYS } from '../../lib/storage';
 
 interface BodyData {
   weightEntries:    WeightEntry[];
   photos:           ProgressPhoto[];
+  measurements:     BodyMeasurement[];
   setWeightEntries: React.Dispatch<React.SetStateAction<WeightEntry[]>>;
   setPhotos:        React.Dispatch<React.SetStateAction<ProgressPhoto[]>>;
+  setMeasurements:  React.Dispatch<React.SetStateAction<BodyMeasurement[]>>;
 }
 
 const Ctx = createContext<BodyData | null>(null);
@@ -19,10 +21,13 @@ export function BodyDataProvider({ children }: { children: ReactNode }) {
   const [photos, setPhotos] = useLocalStorage<ProgressPhoto[]>(
     STORAGE_KEYS.photos, [],
   );
+  const [measurements, setMeasurements] = useLocalStorage<BodyMeasurement[]>(
+    STORAGE_KEYS.measurements, [],
+  );
 
   const value = useMemo<BodyData>(
-    () => ({ weightEntries, photos, setWeightEntries, setPhotos }),
-    [weightEntries, photos, setWeightEntries, setPhotos],
+    () => ({ weightEntries, photos, measurements, setWeightEntries, setPhotos, setMeasurements }),
+    [weightEntries, photos, measurements, setWeightEntries, setPhotos, setMeasurements],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

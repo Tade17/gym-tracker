@@ -144,6 +144,7 @@ export const training = {
     beatsPrevTooltip: 'Supera semana pasada',
     markDone: 'Marcar como hecho',
     removeSet: 'Eliminar serie',
+    oneRepMax: '1RM estimado: {{value}} kg',
   },
   exerciseLibrary: {
     title: 'Ejercicios',
@@ -208,6 +209,7 @@ export const training = {
     emptyState: 'Todavía no hay Top Sets registrados en ningún ejercicio. Marca una serie como Top Set y complétala para empezar a ver tu progreso aquí.',
     backToList: '← Volver a la lista',
     noChange: 'Sin cambio',
+    oneRepMax: '1RM estimado (Epley): {{value}} kg',
     topSetHint: 'Se grafica el peso del Top Set (RIR 0-1) de cada sesión registrada.',
     chartEmptyState: 'Hace falta al menos 2 sesiones con Top Set registrado en este ejercicio para ver el gráfico.',
     chartAriaLabel: 'Gráfico de progreso del Top Set',

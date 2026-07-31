@@ -186,6 +186,19 @@ export interface WeightEntry {
   notes?: string;    // sensaciones, dolor, energía del día
 }
 
+// Medidas corporales — todas opcionales porque el usuario mide lo que le
+// interese en cada registro (no todas las tomas incluyen todas las zonas).
+export interface BodyMeasurement {
+  id: string;
+  date: string;      // YYYY-MM-DD
+  waistCm?: number;   // cintura
+  chestCm?: number;   // pecho
+  hipCm?: number;     // cadera
+  armCm?: number;     // brazo (bíceps flexionado)
+  thighCm?: number;   // muslo
+  neckCm?: number;    // cuello
+}
+
 // Foto de progreso almacenada como Data URL (base64).
 // Ventaja: funciona 100% offline sin servidor.
 // Limitación: localStorage tiene ~5-10 MB de límite; avisar al usuario.

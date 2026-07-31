@@ -5,6 +5,7 @@ import { nutrition } from './nutrition';
 import { body } from './body';
 import { dashboard } from './dashboard';
 import { settings } from './settings';
+import { onboarding } from './onboarding';
 
-export const es = { common, nav, training, nutrition, body, dashboard, settings };
+export const es = { common, nav, training, nutrition, body, dashboard, settings, onboarding };
 export type TranslationDict = typeof es;

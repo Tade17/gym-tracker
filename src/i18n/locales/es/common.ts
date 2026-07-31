@@ -7,6 +7,7 @@ export const common = {
   search: 'Buscar',
   back: 'Volver',
   confirm: 'Confirmar',
+  continue: 'Continuar',
   add: 'Añadir',
   close: 'Cerrar',
   months: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],

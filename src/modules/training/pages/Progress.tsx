@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown, Minus, Search, LineChart } from 'lucide-react
 import { useTrainingData } from '../TrainingDataContext';
 import { buildMuscleLabel } from '../constants';
 import ExerciseProgressChart, { type ProgressPoint } from '../components/ExerciseProgressChart';
+import { estimate1RM } from '../utils/oneRepMax';
 import { useT } from '../../../i18n/I18nContext';
 import type { Exercise } from '../../../types';
 
@@ -85,6 +86,12 @@ export default function Progress() {
                 </div>
               )}
             </div>
+
+            {last && estimate1RM(last.weight, last.reps) > 0 && (
+              <div className="text-xs text-slate-400">
+                {t('training.progress.oneRepMax', { value: estimate1RM(last.weight, last.reps) })}
+              </div>
+            )}
 
             <ExerciseProgressChart points={selectedPoints} />
 

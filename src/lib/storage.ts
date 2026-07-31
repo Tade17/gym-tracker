@@ -14,9 +14,11 @@ export const STORAGE_KEYS = {
   // Módulo 3 – Seguimiento corporal
   weightEntries: 'body:weightEntries',
   photos:        'body:photos',
+  measurements:  'body:measurements',
   // Global
   profile:       'user:profile',
   locale:        'app:locale',
+  onboarded:     'app:onboarded',
 } as const;
 
 // Calcula cuánto espacio usa localStorage (aproximado en KB).

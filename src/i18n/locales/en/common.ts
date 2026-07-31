@@ -9,6 +9,7 @@ export const common: TranslationDict['common'] = {
   search: 'Search',
   back: 'Back',
   confirm: 'Confirm',
+  continue: 'Continue',
   add: 'Add',
   close: 'Close',
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
