@@ -145,6 +145,7 @@ export const training = {
     markDone: 'Marcar como hecho',
     removeSet: 'Eliminar serie',
     oneRepMax: '1RM estimado: {{value}} kg',
+    calcWarmup: 'Calcular calentamiento',
   },
   exerciseLibrary: {
     title: 'Ejercicios',
@@ -213,6 +214,15 @@ export const training = {
     topSetHint: 'Se grafica el peso del Top Set (RIR 0-1) de cada sesión registrada.',
     chartEmptyState: 'Hace falta al menos 2 sesiones con Top Set registrado en este ejercicio para ver el gráfico.',
     chartAriaLabel: 'Gráfico de progreso del Top Set',
+  },
+  records: {
+    navLink: 'Marcas personales',
+    title: 'Marcas personales',
+    searchPlaceholder: 'Buscar ejercicio...',
+    emptyState: 'Todavía no hay marcas registradas. Completa series efectivas (Top Set, Back-off, 3× o Pump) para empezar a verlas acá.',
+    maxWeight: 'Peso máximo',
+    best1RM: '1RM estimado',
+    maxVolume: 'Mejor serie (volumen)',
   },
   history: {
     title: 'Historial',

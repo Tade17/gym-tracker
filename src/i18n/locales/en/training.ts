@@ -147,6 +147,7 @@ export const training: TranslationDict['training'] = {
     markDone: 'Mark as done',
     removeSet: 'Remove set',
     oneRepMax: 'Est. 1RM: {{value}} kg',
+    calcWarmup: 'Calculate warm-up',
   },
   exerciseLibrary: {
     title: 'Exercises',
@@ -215,6 +216,15 @@ export const training: TranslationDict['training'] = {
     topSetHint: 'Plots the Top Set (RIR 0-1) weight from each logged session.',
     chartEmptyState: 'You need at least 2 sessions with a logged Top Set for this exercise to see the chart.',
     chartAriaLabel: 'Top Set progress chart',
+  },
+  records: {
+    navLink: 'Personal records',
+    title: 'Personal records',
+    searchPlaceholder: 'Search exercise...',
+    emptyState: 'No records logged yet. Complete effective sets (Top Set, Back-off, 3x, or Pump) to start seeing them here.',
+    maxWeight: 'Max weight',
+    best1RM: 'Est. 1RM',
+    maxVolume: 'Best set (volume)',
   },
   history: {
     title: 'History',

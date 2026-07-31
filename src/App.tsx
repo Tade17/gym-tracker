@@ -19,6 +19,7 @@ import History         from './modules/training/pages/History';
 import Templates       from './modules/training/pages/Templates';
 import Progress        from './modules/training/pages/Progress';
 import PredefinedRoutines from './modules/training/pages/PredefinedRoutines';
+import PersonalRecords from './modules/training/pages/PersonalRecords';
 
 // ── Módulo 2 – Nutrición ──────────────────────────────────────────────────────
 import NutritionDay   from './modules/nutrition/pages/NutritionDay';
@@ -84,6 +85,7 @@ function AppContent() {
         <Route path="/plantillas"    element={<Templates />} />
         <Route path="/progreso"      element={<Progress />} />
         <Route path="/rutinas"       element={<PredefinedRoutines />} />
+        <Route path="/marcas"        element={<PersonalRecords />} />
 
         {/* ── Módulo 2 ── */}
         <Route path="/nutricion/:date" element={<NutritionDay />} />

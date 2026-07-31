@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { TrendingUp, TrendingDown, Minus, Search, LineChart } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { TrendingUp, TrendingDown, Minus, Search, LineChart, Trophy } from 'lucide-react';
 import { useTrainingData } from '../TrainingDataContext';
 import { buildMuscleLabel } from '../constants';
 import ExerciseProgressChart, { type ProgressPoint } from '../components/ExerciseProgressChart';
@@ -56,9 +57,17 @@ export default function Progress() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <LineChart size={22} className="text-cyan-400" />
-        <h1 className="text-2xl font-bold">{t('training.progress.title')}</h1>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <LineChart size={22} className="text-cyan-400" />
+          <h1 className="text-2xl font-bold">{t('training.progress.title')}</h1>
+        </div>
+        <Link
+          to="/marcas"
+          className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-xl text-sm transition-colors"
+        >
+          <Trophy size={15} /> {t('training.records.navLink')}
+        </Link>
       </div>
 
       {selected ? (

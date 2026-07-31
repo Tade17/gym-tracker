@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, X, Check, Plus, Info, TrendingUp, BarChart2, GripVertical } from 'lucide-react';
+import { ChevronDown, ChevronUp, X, Check, Plus, Info, TrendingUp, BarChart2, GripVertical, Thermometer } from 'lucide-react';
 import type { ExerciseEntry, SetEntry, SetType, Exercise, Session } from '../../../types';
 import { buildSetTypeMeta, SET_TYPES_ORDERED, roundTo2_5 } from '../constants';
 import SetTypeBadge from './SetTypeBadge';
 import { uid } from '../../../lib/id';
 import { findPreviousWeekEntry, setBeatsPrevious, topEffectiveSet } from '../utils/progression';
 import { estimate1RM } from '../utils/oneRepMax';
+import { computeWarmupSteps } from '../utils/warmup';
 import { useT } from '../../../i18n/I18nContext';
 
 interface Props {
@@ -69,6 +70,36 @@ export default function ExerciseBlock({
       done: false,
     };
     onUpdate({ ...entry, sets: [...entry.sets, newSet] });
+  }
+
+  // ── Calculadora de calentamiento ────────────────────────────────────────────
+  // Toma el peso del Top Set y sugiere una rampa de 3 series (40%/60%/80%).
+  // Si ya hay series de calentamiento sin marcar "done", actualiza esas en vez
+  // de duplicar; las ya completadas quedan intactas (mismo criterio que BO/BO2).
+  function calcWarmup() {
+    const ts = entry.sets.find(s => s.type === 'topset');
+    if (!ts || ts.weight <= 0) return;
+    const steps = computeWarmupSteps(ts.weight);
+
+    const pendingWarmups = entry.sets.filter(s => s.type === 'warmup' && !s.done);
+    if (pendingWarmups.length === 0) {
+      const newWarmups: SetEntry[] = steps.map(step => ({
+        id: uid(), type: 'warmup', weight: step.weight, reps: step.reps, done: false,
+      }));
+      onUpdate({ ...entry, sets: [...newWarmups, ...entry.sets] });
+      return;
+    }
+
+    let stepIdx = 0;
+    const updatedSets = entry.sets.map(s => {
+      if (s.type === 'warmup' && !s.done) {
+        const step = steps[Math.min(stepIdx, steps.length - 1)];
+        stepIdx++;
+        return { ...s, weight: step.weight, reps: step.reps };
+      }
+      return s;
+    });
+    onUpdate({ ...entry, sets: updatedSets });
   }
 
   // ── Auto-cálculo BO/BO2 cuando cambia el peso ──────────────────────────────
@@ -199,6 +230,21 @@ export default function ExerciseBlock({
               onToggleDone={() => toggleDone(s)}
             />
           ))}
+
+          {/* Calculadora de calentamiento */}
+          {(() => {
+            const ts = entry.sets.find(s => s.type === 'topset');
+            if (!ts || ts.weight <= 0) return null;
+            return (
+              <button
+                onClick={calcWarmup}
+                className="w-full flex items-center justify-center gap-1.5 bg-slate-900/60 hover:bg-slate-900 text-slate-300 text-xs font-medium py-2 rounded-lg transition-colors"
+              >
+                <Thermometer size={13} className="text-orange-400" />
+                {t('training.exerciseBlock.calcWarmup')}
+              </button>
+            );
+          })()}
 
           {/* Botones añadir serie */}
           <div className="pt-1 space-y-2">
