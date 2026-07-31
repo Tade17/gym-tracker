@@ -81,6 +81,31 @@ export default function NutritionDay() {
     }));
   }
 
+  function updateEntry(category: MealCategory, entryId: string, foodId: string, qty: number) {
+    updateLog(l => ({
+      ...l,
+      meals: l.meals.map(m =>
+        m.category === category
+          ? { ...m, entries: m.entries.map(e => e.id === entryId ? { ...e, foodId, qty } : e) }
+          : m,
+      ),
+    }));
+  }
+
+  // Frecuencia de uso de cada alimento en todo el historial — permite mostrar
+  // "frecuentes" primero en el buscador sin guardar ninguna lista aparte.
+  const foodFrequency = useMemo(() => {
+    const freq = new Map<string, number>();
+    for (const l of dayLogs) {
+      for (const m of l.meals) {
+        for (const e of m.entries) {
+          freq.set(e.foodId, (freq.get(e.foodId) ?? 0) + 1);
+        }
+      }
+    }
+    return freq;
+  }, [dayLogs]);
+
   function addRecipeUse(category: MealCategory, recipeId: string, portionPct: number) {
     const use: RecipeUse = { id: uid(), recipeId, mealCategory: category, portionPct };
     updateLog(l => ({ ...l, recipeUses: [...(l.recipeUses ?? []), use] }));
@@ -91,6 +116,7 @@ export default function NutritionDay() {
   }
 
   const [pickerCategory,       setPickerCategory]       = useState<MealCategory | null>(null);
+  const [editingEntry,         setEditingEntry]         = useState<{ category: MealCategory; entry: FoodEntry } | null>(null);
   const [recipePickerCategory, setRecipePickerCategory] = useState<MealCategory | null>(null);
   const [showPastDayPicker,    setShowPastDayPicker]    = useState(false);
   const [showShareModal,       setShowShareModal]       = useState(false);
@@ -185,6 +211,7 @@ export default function NutritionDay() {
             onAddEntry={() => setPickerCategory(category)}
             onAddRecipe={() => setRecipePickerCategory(category)}
             onRemoveEntry={entryId => removeEntry(category, entryId)}
+            onEditEntry={entry => setEditingEntry({ category, entry })}
             onRemoveRecipeUse={removeRecipeUse}
           />
         );
@@ -213,12 +240,24 @@ export default function NutritionDay() {
         <Link to="/alimentos" className="flex items-center gap-1 hover:text-slate-300 transition-colors py-2"><UtensilsCrossed size={13} /> {t('nutrition.nutritionDay.foodDatabaseLink')}</Link>
       </div>
 
-      {pickerCategory && (
+      {(pickerCategory || editingEntry) && (
         <FoodPicker
           foods={foods}
-          category={pickerCategory}
-          onAdd={(foodId, qty) => { addEntry(pickerCategory, foodId, qty); setPickerCategory(null); }}
-          onClose={() => setPickerCategory(null)}
+          foodFrequency={foodFrequency}
+          category={editingEntry?.category ?? pickerCategory!}
+          initialFood={editingEntry ? foodMap.get(editingEntry.entry.foodId) : undefined}
+          initialQty={editingEntry?.entry.qty}
+          isEditing={!!editingEntry}
+          onAdd={(foodId, qty) => {
+            if (editingEntry) {
+              updateEntry(editingEntry.category, editingEntry.entry.id, foodId, qty);
+              setEditingEntry(null);
+            } else if (pickerCategory) {
+              addEntry(pickerCategory, foodId, qty);
+              setPickerCategory(null);
+            }
+          }}
+          onClose={() => { setPickerCategory(null); setEditingEntry(null); }}
         />
       )}
 
@@ -292,7 +331,7 @@ const MEAL_ICONS: Record<MealCategory, React.ReactNode> = {
   cena:       <span className="text-base">🌙</span>,
 };
 
-function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRecipe, onRemoveEntry, onRemoveRecipeUse }: {
+function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRecipe, onRemoveEntry, onEditEntry, onRemoveRecipeUse }: {
   meal: Meal;
   foodMap: Map<string, import('../../../types').Food>;
   recipeMap: Map<string, import('../../../types').Recipe>;
@@ -300,6 +339,7 @@ function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRe
   onAddEntry: () => void;
   onAddRecipe: () => void;
   onRemoveEntry: (id: string) => void;
+  onEditEntry: (entry: FoodEntry) => void;
   onRemoveRecipeUse: (id: string) => void;
 }) {
   const t = useT();
@@ -357,14 +397,14 @@ function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRe
             const m = calcEntry(entry, food);
             const qtyStr = displayQty(entry.qty, food);
             return (
-              <li key={entry.id} className="flex items-center justify-between px-3 py-2">
-                <div className="min-w-0">
+              <li key={entry.id} className="flex items-center justify-between px-3 py-2 gap-2">
+                <button onClick={() => onEditEntry(entry)} className="min-w-0 flex-1 text-left">
                   <div className="text-sm font-medium truncate">{food.name}</div>
                   <div className="text-xs text-slate-500">
                     {qtyStr} · {Math.round(m.kcal)} kcal · {fmt(m.protein)}g P · {fmt(m.carbs)}g C · {fmt(m.fat)}g G
                   </div>
-                </div>
-                <button onClick={() => onRemoveEntry(entry.id)} className="ml-2 p-1.5 text-slate-600 hover:text-red-400 transition-colors shrink-0">
+                </button>
+                <button onClick={() => onRemoveEntry(entry.id)} className="p-1.5 text-slate-600 hover:text-red-400 transition-colors shrink-0">
                   <Trash2 size={13} />
                 </button>
               </li>
@@ -548,21 +588,37 @@ function RecipePicker({ recipes, foodMap, category, onAdd, onClose }: {
 
 // ─── FoodPicker ───────────────────────────────────────────────────────────────
 
-function FoodPicker({ foods, category, onAdd, onClose }: {
+function FoodPicker({ foods, foodFrequency, category, initialFood, initialQty, isEditing, onAdd, onClose }: {
   foods: import('../../../types').Food[];
+  foodFrequency?: Map<string, number>;
   category: MealCategory;
+  initialFood?: import('../../../types').Food;
+  initialQty?: number;
+  isEditing?: boolean;
   onAdd: (foodId: string, qty: number) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const MEAL_LABEL = useMemo(() => buildMealLabel(t), [t]);
   const [query,    setQuery]    = useState('');
-  const [selected, setSelected] = useState<import('../../../types').Food | null>(null);
-  const [qty,      setQty]      = useState('');
+  const [selected, setSelected] = useState<import('../../../types').Food | null>(initialFood ?? null);
+  const [qty,      setQty]      = useState(initialQty !== undefined ? String(initialQty) : '');
 
-  const filtered = foods
-    .filter(f => f.name.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const freqOf = (id: string) => foodFrequency?.get(id) ?? 0;
+  const sortedByName = (list: import('../../../types').Food[]) => [...list].sort((a, b) => a.name.localeCompare(b.name));
+
+  const filtered = foods.filter(f => f.name.toLowerCase().includes(query.toLowerCase()));
+
+  // Sin búsqueda: separar "frecuentes" (ya usados alguna vez) del resto, para
+  // no obligar a escribir el nombre completo de lo que comés todos los días.
+  const showFrequentGroup = query.trim() === '' && !!foodFrequency;
+  const frequent = showFrequentGroup
+    ? sortedByName(filtered.filter(f => freqOf(f.id) > 0)).sort((a, b) => freqOf(b.id) - freqOf(a.id)).slice(0, 8)
+    : [];
+  const frequentIds = new Set(frequent.map(f => f.id));
+  const rest = showFrequentGroup
+    ? sortedByName(filtered.filter(f => !frequentIds.has(f.id)))
+    : sortedByName(filtered).sort((a, b) => freqOf(b.id) - freqOf(a.id) || a.name.localeCompare(b.name));
 
   function selectFood(food: import('../../../types').Food) {
     setSelected(food);
@@ -588,7 +644,11 @@ function FoodPicker({ foods, category, onAdd, onClose }: {
   return (
     <div className="fixed inset-0 bg-black/60 z-40 flex items-end justify-center px-4 pb-4" onClick={onClose}>
       <div className="bg-slate-800 rounded-2xl p-4 w-full max-w-md max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
-        <h2 className="text-base font-semibold mb-1">{t('nutrition.nutritionDay.addTo', { category: MEAL_LABEL[category] })}</h2>
+        <h2 className="text-base font-semibold mb-1">
+          {isEditing
+            ? t('nutrition.nutritionDay.editIn', { category: MEAL_LABEL[category] })
+            : t('nutrition.nutritionDay.addTo', { category: MEAL_LABEL[category] })}
+        </h2>
 
         {!selected ? (
           <>
@@ -601,16 +661,21 @@ function FoodPicker({ foods, category, onAdd, onClose }: {
               />
             </div>
             <ul className="overflow-y-auto flex-1 space-y-1">
-              {filtered.map(food => (
-                <li key={food.id}>
-                  <button onClick={() => selectFood(food)} className="w-full text-left bg-slate-900 hover:bg-slate-700 rounded-xl px-3 py-2.5 transition-colors">
-                    <div className="font-medium text-sm">{food.name}</div>
-                    <div className="text-xs text-slate-400">
-                      {food.kcalPer100g} kcal/100g ·{' '}
-                      {food.unit === 'gramos' ? t('nutrition.nutritionDay.enterInG') : t('nutrition.nutritionDay.unitConversion', { unit: food.unit, grams: food.gramsPerUnit })}
-                    </div>
-                  </button>
+              {frequent.length > 0 && (
+                <li className="text-[10px] text-slate-500 uppercase tracking-wide px-1 pt-1">
+                  {t('nutrition.nutritionDay.frequentFoods')}
                 </li>
+              )}
+              {frequent.map(food => (
+                <FoodOption key={food.id} food={food} onClick={() => selectFood(food)} t={t} />
+              ))}
+              {frequent.length > 0 && (
+                <li className="text-[10px] text-slate-500 uppercase tracking-wide px-1 pt-2">
+                  {t('nutrition.nutritionDay.allFoods')}
+                </li>
+              )}
+              {rest.map(food => (
+                <FoodOption key={food.id} food={food} onClick={() => selectFood(food)} t={t} />
               ))}
               {filtered.length === 0 && <li className="text-center text-slate-500 py-6 text-sm">{t('nutrition.nutritionDay.noResults')}</li>}
             </ul>
@@ -666,13 +731,31 @@ function FoodPicker({ foods, category, onAdd, onClose }: {
                 disabled={!parseFloat(qty) || parseFloat(qty) <= 0}
                 className="flex-1 bg-cyan-500 text-slate-900 font-semibold py-2.5 rounded-xl disabled:opacity-50"
               >
-                {t('common.add')}
+                {isEditing ? t('common.save') : t('common.add')}
               </button>
             </div>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function FoodOption({ food, onClick, t }: {
+  food: import('../../../types').Food;
+  onClick: () => void;
+  t: import('../../../i18n/I18nContext').T;
+}) {
+  return (
+    <li>
+      <button onClick={onClick} className="w-full text-left bg-slate-900 hover:bg-slate-700 rounded-xl px-3 py-2.5 transition-colors">
+        <div className="font-medium text-sm">{food.name}</div>
+        <div className="text-xs text-slate-400">
+          {food.kcalPer100g} kcal/100g ·{' '}
+          {food.unit === 'gramos' ? t('nutrition.nutritionDay.enterInG') : t('nutrition.nutritionDay.unitConversion', { unit: food.unit, grams: food.gramsPerUnit })}
+        </div>
+      </button>
+    </li>
   );
 }
 
