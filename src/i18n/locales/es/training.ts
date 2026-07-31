@@ -186,6 +186,21 @@ export const training = {
     searchPlaceholder: 'Buscar ejercicio...',
     noResults: 'Sin resultados para "{{query}}"',
   },
+  routines: {
+    navLink: 'Rutinas predefinidas',
+    title: 'Rutinas predefinidas',
+    level: {
+      beginner: 'Principiante',
+      intermediate: 'Intermedio',
+      advanced: 'Avanzado',
+    },
+    exercisesCount: '{{count}} ejercicios',
+    addAllBtn: 'Añadir todos los días como plantillas',
+    addDayBtn: 'Añadir este día a mis plantillas',
+    addedBtn: 'Añadido',
+    missingExercises: 'No se encontraron en tu biblioteca: {{names}}',
+    hint: 'Se añaden como plantillas — podrás cargarlas en cualquier sesión desde "Plantillas" y editar pesos, reps o ejercicios cuando quieras.',
+  },
   progress: {
     navLink: 'Progreso',
     title: 'Progreso',

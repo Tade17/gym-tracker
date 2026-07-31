@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowUp, ArrowDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUp, ArrowDown, Dumbbell } from 'lucide-react';
 import type { Template, TemplateExercise, SetType, MuscleGroup } from '../../../types';
 import { useTrainingData } from '../TrainingDataContext';
 import { buildMuscleLabel, SET_TYPES_ORDERED, buildSetTypeMeta } from '../constants';
@@ -52,6 +53,13 @@ export default function Templates() {
           className="bg-cyan-500 text-slate-900 font-semibold px-3 py-1.5 rounded-lg text-sm"
         >{t('training.templates.newBtn')}</button>
       </header>
+
+      <Link
+        to="/rutinas"
+        className="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-xl text-sm transition-colors"
+      >
+        <Dumbbell size={15} /> {t('training.routines.navLink')}
+      </Link>
 
       {templates.length === 0 ? (
         <p className="text-slate-500 text-sm text-center py-8">

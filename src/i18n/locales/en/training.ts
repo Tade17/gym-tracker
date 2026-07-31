@@ -188,6 +188,21 @@ export const training: TranslationDict['training'] = {
     searchPlaceholder: 'Search exercise...',
     noResults: 'No results for "{{query}}"',
   },
+  routines: {
+    navLink: 'Predefined routines',
+    title: 'Predefined routines',
+    level: {
+      beginner: 'Beginner',
+      intermediate: 'Intermediate',
+      advanced: 'Advanced',
+    },
+    exercisesCount: '{{count}} exercises',
+    addAllBtn: 'Add all days as templates',
+    addDayBtn: 'Add this day to my templates',
+    addedBtn: 'Added',
+    missingExercises: 'Not found in your library: {{names}}',
+    hint: 'These are added as templates — you can load them into any session from "Templates" and edit weights, reps, or exercises anytime.',
+  },
   progress: {
     navLink: 'Progress',
     title: 'Progress',
