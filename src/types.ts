@@ -85,15 +85,23 @@ export interface Template {
   exercises: TemplateExercise[];
 }
 
+export type Sex = 'male' | 'female';
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'veryActive';
+export type NutritionGoal = 'cut' | 'maintain' | 'bulk';
+
 // Perfil del usuario — datos iniciales y objetivos.
+// sex/activityLevel/nutritionGoal son opcionales porque solo alimentan la
+// calculadora de objetivos (Mifflin-St Jeor) — los objetivos de macros en sí
+// viven en NutritionData.goals, no acá, para no duplicar la misma info en
+// dos lugares distintos.
 export interface UserProfile {
   name: string;
   weightKg: number;
   heightCm: number;
   age: number;
-  proteinTargetG: number;
-  trainingDayKcal: number;
-  restDayKcal: number;
+  sex?: Sex;
+  activityLevel?: ActivityLevel;
+  nutritionGoal?: NutritionGoal;
   creatineReminder: boolean;
 }
 

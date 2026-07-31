@@ -1,51 +1,63 @@
 import { useRef, useState } from 'react';
 import {
   Download, Upload, Trash2, AlertTriangle,
-  Shield, User, Target, Bell, Check, Languages,
+  Shield, User, Target, Bell, Check, Languages, Calculator,
 } from 'lucide-react';
-import type { UserProfile } from '../../../types';
+import type { UserProfile, ActivityLevel, NutritionGoal, MacroGoal } from '../../../types';
 import { useLocalStorage }  from '../../../hooks/useLocalStorage';
 import { STORAGE_KEYS, exportAll, importAll, storageUsageKB } from '../../../lib/storage';
 import { useNutritionData } from '../../nutrition/NutritionDataContext';
+import { calculateNutritionGoals } from '../../nutrition/utils/goalCalculator';
 import { useT, useLocale } from '../../../i18n/I18nContext';
 
 const DEFAULT_PROFILE: UserProfile = {
   name: '',
   weightKg: 75, heightCm: 169, age: 21,
-  proteinTargetG: 150, trainingDayKcal: 2350,
-  restDayKcal: 2050, creatineReminder: true,
+  creatineReminder: true,
 };
+
+const ACTIVITY_LEVELS: ActivityLevel[] = ['sedentary', 'light', 'moderate', 'active', 'veryActive'];
+const NUTRITION_GOALS: NutritionGoal[] = ['cut', 'maintain', 'bulk'];
 
 export default function Settings() {
   const t = useT();
   const { locale, setLocale } = useLocale();
   const fileRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useLocalStorage<UserProfile>(STORAGE_KEYS.profile, DEFAULT_PROFILE);
-  const { setGoals } = useNutritionData();
+  const { goals, setGoals } = useNutritionData();
   const [saved, setSaved] = useState(false);
 
   // Form state espeja el perfil guardado
   const [form, setForm] = useState<UserProfile>(profile);
+  // Los objetivos de macros viven en NutritionData, no en UserProfile — el
+  // form local los edita directamente (kcal/proteína/carbos/grasas, ambos
+  // tipos de día son totalmente independientes).
+  const [goalsForm, setGoalsForm] = useState(goals);
+  const [bmrInfo, setBmrInfo] = useState<{ bmr: number; tdee: number } | null>(null);
 
   function set<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
     setForm(f => ({ ...f, [key]: value }));
   }
 
+  function setGoalField(day: 'trainingDay' | 'restDay', field: keyof MacroGoal, value: number) {
+    setGoalsForm(g => ({ ...g, [day]: { ...g[day], [field]: value } }));
+  }
+
+  const canCalculate = !!(form.sex && form.activityLevel && form.nutritionGoal && form.weightKg && form.heightCm && form.age);
+
+  function calcGoalsForMe() {
+    if (!form.sex || !form.activityLevel || !form.nutritionGoal) return;
+    const result = calculateNutritionGoals({
+      weightKg: form.weightKg, heightCm: form.heightCm, age: form.age,
+      sex: form.sex, activityLevel: form.activityLevel, nutritionGoal: form.nutritionGoal,
+    });
+    setGoalsForm({ trainingDay: result.trainingDay, restDay: result.restDay });
+    setBmrInfo({ bmr: result.bmr, tdee: result.tdee });
+  }
+
   function saveProfile() {
     setProfile(form);
-    // Sincronizar objetivos de nutrición con lo que el usuario configuró.
-    setGoals(prev => ({
-      trainingDay: {
-        ...prev.trainingDay,
-        kcal:    form.trainingDayKcal,
-        protein: form.proteinTargetG,
-      },
-      restDay: {
-        ...prev.restDay,
-        kcal:    form.restDayKcal,
-        protein: form.proteinTargetG,
-      },
-    }));
+    setGoals(goalsForm);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -137,6 +149,48 @@ export default function Settings() {
             />
           </div>
         </div>
+
+        {/* Datos para la calculadora de objetivos (opcionales, solo se usan para eso) */}
+        <div className="space-y-3 pt-1 border-t border-slate-700/40">
+          <p className="text-xs text-slate-400 uppercase tracking-wide pt-1">{t('settings.profile.calcDataTitle')}</p>
+
+          <div>
+            <FieldLabel>{t('settings.profile.sex')}</FieldLabel>
+            <div className="grid grid-cols-2 gap-2">
+              <SegmentButton active={form.sex === 'male'} onClick={() => set('sex', 'male')}>
+                {t('settings.profile.male')}
+              </SegmentButton>
+              <SegmentButton active={form.sex === 'female'} onClick={() => set('sex', 'female')}>
+                {t('settings.profile.female')}
+              </SegmentButton>
+            </div>
+          </div>
+
+          <div>
+            <FieldLabel>{t('settings.profile.activityLevel')}</FieldLabel>
+            <select
+              value={form.activityLevel ?? ''}
+              onChange={e => set('activityLevel', (e.target.value || undefined) as ActivityLevel)}
+              className="field-input"
+            >
+              <option value="">{t('settings.profile.activityLevelPlaceholder')}</option>
+              {ACTIVITY_LEVELS.map(level => (
+                <option key={level} value={level}>{t(`settings.profile.activity.${level}`)}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <FieldLabel>{t('settings.profile.goal')}</FieldLabel>
+            <div className="grid grid-cols-3 gap-2">
+              {NUTRITION_GOALS.map(g => (
+                <SegmentButton key={g} active={form.nutritionGoal === g} onClick={() => set('nutritionGoal', g)}>
+                  {t(`settings.profile.goalOption.${g}`)}
+                </SegmentButton>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ── Idioma ──────────────────────────────────────────────────────── */}
@@ -176,46 +230,28 @@ export default function Settings() {
           <h2 className="font-semibold">{t('settings.goals.title')}</h2>
         </div>
 
+        <button
+          onClick={calcGoalsForMe}
+          disabled={!canCalculate}
+          className="w-full flex items-center justify-center gap-2 bg-cyan-500/10 border border-cyan-500/40 hover:bg-cyan-500/20 disabled:opacity-40 disabled:cursor-default text-cyan-400 font-semibold py-2.5 rounded-xl transition-colors"
+        >
+          <Calculator size={16} /> {t('settings.goals.calcBtn')}
+        </button>
+        {!canCalculate && (
+          <p className="text-xs text-slate-500 -mt-2">{t('settings.goals.calcHint')}</p>
+        )}
+        {bmrInfo && (
+          <p className="text-xs text-cyan-400/80 -mt-2">
+            {t('settings.goals.bmrInfo', { bmr: bmrInfo.bmr, tdee: bmrInfo.tdee })}
+          </p>
+        )}
+
         <div className="space-y-3">
           <p className="text-xs text-slate-400 uppercase tracking-wide">{t('settings.goals.trainingDay')}</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <FieldLabel>{t('settings.goals.kcal')}</FieldLabel>
-              <input type="number" inputMode="numeric"
-                value={form.trainingDayKcal || ''}
-                onChange={e => set('trainingDayKcal', parseInt(e.target.value) || 0)}
-                className="field-input"
-              />
-            </div>
-            <div>
-              <FieldLabel>{t('settings.goals.protein')}</FieldLabel>
-              <input type="number" inputMode="numeric"
-                value={form.proteinTargetG || ''}
-                onChange={e => set('proteinTargetG', parseInt(e.target.value) || 0)}
-                className="field-input"
-              />
-            </div>
-          </div>
+          <MacroGoalFields value={goalsForm.trainingDay} onChange={(f, v) => setGoalField('trainingDay', f, v)} />
 
           <p className="text-xs text-slate-400 uppercase tracking-wide pt-1">{t('settings.goals.restDay')}</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <FieldLabel>{t('settings.goals.kcal')}</FieldLabel>
-              <input type="number" inputMode="numeric"
-                value={form.restDayKcal || ''}
-                onChange={e => set('restDayKcal', parseInt(e.target.value) || 0)}
-                className="field-input"
-              />
-            </div>
-            <div>
-              <FieldLabel>{t('settings.goals.protein')}</FieldLabel>
-              <input type="number" inputMode="numeric"
-                value={form.proteinTargetG || ''}
-                readOnly
-                className="field-input opacity-50"
-              />
-            </div>
-          </div>
+          <MacroGoalFields value={goalsForm.restDay} onChange={(f, v) => setGoalField('restDay', f, v)} />
         </div>
       </section>
 
@@ -302,4 +338,62 @@ export default function Settings() {
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <label className="block text-xs text-slate-400 mb-1">{children}</label>;
+}
+
+function SegmentButton({ active, onClick, children }: {
+  active: boolean; onClick: () => void; children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`py-2.5 rounded-xl font-medium text-sm transition-colors ${
+        active ? 'bg-cyan-500 text-slate-900' : 'bg-slate-900 text-slate-300'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function MacroGoalFields({ value, onChange }: {
+  value: MacroGoal;
+  onChange: (field: keyof MacroGoal, v: number) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <FieldLabel>{t('settings.goals.kcal')}</FieldLabel>
+        <input type="number" inputMode="numeric"
+          value={value.kcal || ''}
+          onChange={e => onChange('kcal', parseInt(e.target.value) || 0)}
+          className="field-input"
+        />
+      </div>
+      <div>
+        <FieldLabel>{t('settings.goals.protein')}</FieldLabel>
+        <input type="number" inputMode="numeric"
+          value={value.protein || ''}
+          onChange={e => onChange('protein', parseInt(e.target.value) || 0)}
+          className="field-input"
+        />
+      </div>
+      <div>
+        <FieldLabel>{t('settings.goals.carbs')}</FieldLabel>
+        <input type="number" inputMode="numeric"
+          value={value.carbs || ''}
+          onChange={e => onChange('carbs', parseInt(e.target.value) || 0)}
+          className="field-input"
+        />
+      </div>
+      <div>
+        <FieldLabel>{t('settings.goals.fat')}</FieldLabel>
+        <input type="number" inputMode="numeric"
+          value={value.fat || ''}
+          onChange={e => onChange('fat', parseInt(e.target.value) || 0)}
+          className="field-input"
+        />
+      </div>
+    </div>
+  );
 }

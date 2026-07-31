@@ -25,8 +25,7 @@ import { useT, useCommon, type T } from '../../../i18n/I18nContext';
 const DEFAULT_PROFILE: UserProfile = {
   name: '',
   weightKg: 75, heightCm: 169, age: 21,
-  proteinTargetG: 150, trainingDayKcal: 2350,
-  restDayKcal: 2050, creatineReminder: true,
+  creatineReminder: true,
 };
 
 export default function Dashboard() {
