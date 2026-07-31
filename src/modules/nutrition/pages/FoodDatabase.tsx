@@ -14,7 +14,7 @@ export default function FoodDatabase() {
   const [query,    setQuery]    = useState('');
 
   const filtered = foods
-    .filter(f => f.name.toLowerCase().includes(query.toLowerCase()))
+    .filter(f => !f.quickAdd && f.name.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   function handleSave(data: Omit<Food, 'id'>) {

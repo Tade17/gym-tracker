@@ -123,6 +123,11 @@ export interface Food {
   proteinPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
+  // Creado desde "Cargar macros manuales" en el registro diario: unit='porción'
+  // + gramsPerUnit=100 + qty=1 hace que Per100g == el total que tipeó el
+  // usuario, sin tocar la fórmula de cálculo. Se oculta de la Base de Alimentos
+  // y del buscador normal porque no es un alimento reutilizable de verdad.
+  quickAdd?: boolean;
 }
 
 // Las 5 categorías de comida del día.

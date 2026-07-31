@@ -4,8 +4,9 @@ import {
   ChevronLeft, ChevronRight, Dumbbell, Bed,
   Plus, Trash2, Search, UtensilsCrossed, Zap,
   ChefHat, ChevronDown, ChevronUp, BookOpen, Copy, Share2, Check, CheckCheck,
+  Sparkles,
 } from 'lucide-react';
-import type { DayLog, Meal, FoodEntry, MealCategory, RecipeUse } from '../../../types';
+import type { DayLog, Meal, FoodEntry, MealCategory, RecipeUse, Food } from '../../../types';
 import { useNutritionData } from '../NutritionDataContext';
 import { useTrainingData } from '../../training/TrainingDataContext';
 import { formatShortDate, toISODate, addDays } from '../../../lib/date';
@@ -24,7 +25,7 @@ export default function NutritionDay() {
   const date = dateParam ?? toISODate();
   const isToday = date === toISODate();
 
-  const { foods, dayLogs, setDayLogs, goals, recipes } = useNutritionData();
+  const { foods, setFoods, dayLogs, setDayLogs, goals, recipes } = useNutritionData();
   const { sessions } = useTrainingData();
 
   const hasTrainingSession = useMemo(
@@ -117,9 +118,48 @@ export default function NutritionDay() {
 
   const [pickerCategory,       setPickerCategory]       = useState<MealCategory | null>(null);
   const [editingEntry,         setEditingEntry]         = useState<{ category: MealCategory; entry: FoodEntry } | null>(null);
+  const [quickAddCategory,     setQuickAddCategory]     = useState<MealCategory | null>(null);
+  const [editingQuickAdd,      setEditingQuickAdd]      = useState<{ category: MealCategory; entry: FoodEntry; food: Food } | null>(null);
   const [recipePickerCategory, setRecipePickerCategory] = useState<MealCategory | null>(null);
   const [showPastDayPicker,    setShowPastDayPicker]    = useState(false);
   const [showShareModal,       setShowShareModal]       = useState(false);
+
+  // Al tocar una entrada ya registrada: si vino de "Cargar macros manuales"
+  // abrimos ese mismo modal con sus valores, si es un alimento normal abrimos
+  // el buscador de siempre en modo edición.
+  function handleEditEntry(category: MealCategory, entry: FoodEntry) {
+    const food = foodMap.get(entry.foodId);
+    if (food?.quickAdd) {
+      setEditingQuickAdd({ category, entry, food });
+    } else {
+      setEditingEntry({ category, entry });
+    }
+  }
+
+  interface QuickMacros { kcal: number; protein: number; carbs: number; fat: number }
+
+  function confirmQuickAdd(category: MealCategory, name: string, macros: QuickMacros) {
+    const food: Food = {
+      id: uid(),
+      name: name.trim() || t('nutrition.nutritionDay.quickAddDefaultName'),
+      unit: 'porción', gramsPerUnit: 100,
+      kcalPer100g: macros.kcal, proteinPer100g: macros.protein,
+      carbsPer100g: macros.carbs, fatPer100g: macros.fat,
+      quickAdd: true,
+    };
+    setFoods(prev => [...prev, food]);
+    addEntry(category, food.id, 1);
+    setQuickAddCategory(null);
+  }
+
+  function confirmQuickAddEdit(foodId: string, name: string, macros: QuickMacros) {
+    setFoods(prev => prev.map(f => f.id === foodId ? {
+      ...f, name: name.trim() || f.name,
+      kcalPer100g: macros.kcal, proteinPer100g: macros.protein,
+      carbsPer100g: macros.carbs, fatPer100g: macros.fat,
+    } : f));
+    setEditingQuickAdd(null);
+  }
 
   // Días pasados con al menos un alimento o receta registrada
   const pastDays = useMemo(
@@ -210,8 +250,9 @@ export default function NutritionDay() {
             recipeUses={categoryRecipeUses}
             onAddEntry={() => setPickerCategory(category)}
             onAddRecipe={() => setRecipePickerCategory(category)}
+            onQuickAdd={() => setQuickAddCategory(category)}
             onRemoveEntry={entryId => removeEntry(category, entryId)}
-            onEditEntry={entry => setEditingEntry({ category, entry })}
+            onEditEntry={entry => handleEditEntry(category, entry)}
             onRemoveRecipeUse={removeRecipeUse}
           />
         );
@@ -290,6 +331,30 @@ export default function NutritionDay() {
           onClose={() => setShowShareModal(false)}
         />
       )}
+
+      {quickAddCategory && (
+        <QuickAddModal
+          category={quickAddCategory}
+          onConfirm={(name, macros) => confirmQuickAdd(quickAddCategory, name, macros)}
+          onClose={() => setQuickAddCategory(null)}
+        />
+      )}
+
+      {editingQuickAdd && (
+        <QuickAddModal
+          category={editingQuickAdd.category}
+          isEditing
+          initial={{
+            name: editingQuickAdd.food.name,
+            kcal: editingQuickAdd.food.kcalPer100g,
+            protein: editingQuickAdd.food.proteinPer100g,
+            carbs: editingQuickAdd.food.carbsPer100g,
+            fat: editingQuickAdd.food.fatPer100g,
+          }}
+          onConfirm={(name, macros) => confirmQuickAddEdit(editingQuickAdd.food.id, name, macros)}
+          onClose={() => setEditingQuickAdd(null)}
+        />
+      )}
     </div>
   );
 }
@@ -331,13 +396,14 @@ const MEAL_ICONS: Record<MealCategory, React.ReactNode> = {
   cena:       <span className="text-base">🌙</span>,
 };
 
-function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRecipe, onRemoveEntry, onEditEntry, onRemoveRecipeUse }: {
+function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRecipe, onQuickAdd, onRemoveEntry, onEditEntry, onRemoveRecipeUse }: {
   meal: Meal;
   foodMap: Map<string, import('../../../types').Food>;
   recipeMap: Map<string, import('../../../types').Recipe>;
   recipeUses: RecipeUse[];
   onAddEntry: () => void;
   onAddRecipe: () => void;
+  onQuickAdd: () => void;
   onRemoveEntry: (id: string) => void;
   onEditEntry: (entry: FoodEntry) => void;
   onRemoveRecipeUse: (id: string) => void;
@@ -376,6 +442,9 @@ function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRe
               {Math.round(sectionKcal)} kcal · {fmt(sectionProt)}g P
             </span>
           )}
+          <button onClick={onQuickAdd} className="flex items-center bg-slate-700/60 hover:bg-slate-600 text-slate-300 rounded-lg p-1.5 transition-colors" title={t('nutrition.nutritionDay.quickAddTooltip')} aria-label={t('nutrition.nutritionDay.quickAddTooltip')}>
+            <Sparkles size={12} />
+          </button>
           <button onClick={onAddRecipe} className="flex items-center gap-1 bg-slate-700/60 hover:bg-slate-600 text-slate-300 rounded-lg px-2 py-1 text-xs transition-colors" title={t('nutrition.nutritionDay.addRecipeTooltip')}>
             <ChefHat size={11} /> {t('nutrition.nutritionDay.recipeButton')}
           </button>
@@ -756,6 +825,95 @@ function FoodOption({ food, onClick, t }: {
         </div>
       </button>
     </li>
+  );
+}
+
+// ─── QuickAddModal ────────────────────────────────────────────────────────────
+// Cargar macros totales a mano para algo que no está (ni vale la pena meter)
+// en la base de alimentos — un plato de restaurante, una excepción puntual.
+// Por dentro se guarda como un Food con unit='porción'/gramsPerUnit=100 y
+// qty=1, para que la fórmula de cálculo estándar dé exacto lo que se tipeó.
+
+interface QuickAddMacros { kcal: number; protein: number; carbs: number; fat: number }
+
+function QuickAddModal({ category, initial, isEditing, onConfirm, onClose }: {
+  category: MealCategory;
+  initial?: { name: string } & QuickAddMacros;
+  isEditing?: boolean;
+  onConfirm: (name: string, macros: QuickAddMacros) => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const MEAL_LABEL = useMemo(() => buildMealLabel(t), [t]);
+  const [name,    setName]    = useState(initial?.name ?? '');
+  const [kcal,    setKcal]    = useState(initial ? String(initial.kcal) : '');
+  const [protein, setProtein] = useState(initial ? String(initial.protein) : '');
+  const [carbs,   setCarbs]   = useState(initial ? String(initial.carbs) : '');
+  const [fat,     setFat]     = useState(initial ? String(initial.fat) : '');
+
+  const kcalNum = parseFloat(kcal) || 0;
+  const canConfirm = kcalNum > 0;
+
+  function confirm() {
+    if (!canConfirm) return;
+    onConfirm(name, {
+      kcal: kcalNum,
+      protein: parseFloat(protein) || 0,
+      carbs: parseFloat(carbs) || 0,
+      fat: parseFloat(fat) || 0,
+    });
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/60 z-40 flex items-end justify-center px-4 pb-4" onClick={onClose}>
+      <div className="bg-slate-800 rounded-2xl p-4 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
+        <h2 className="text-base font-semibold flex items-center gap-2">
+          <Sparkles size={16} className="text-cyan-400" />
+          {isEditing
+            ? t('nutrition.nutritionDay.editQuickAddIn', { category: MEAL_LABEL[category] })
+            : t('nutrition.nutritionDay.quickAddTitle', { category: MEAL_LABEL[category] })}
+        </h2>
+
+        <input
+          autoFocus value={name} onChange={e => setName(e.target.value)}
+          placeholder={t('nutrition.nutritionDay.quickAddNamePlaceholder')}
+          className="w-full bg-slate-900 border border-slate-700/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500"
+        />
+
+        <div className="grid grid-cols-2 gap-2">
+          <QuickAddField label={t('nutrition.macroTileLabels.kcal')} value={kcal} onChange={setKcal} />
+          <QuickAddField label={t('nutrition.macroTileLabels.protein')} value={protein} onChange={setProtein} />
+          <QuickAddField label={t('nutrition.macroTileLabels.carbs')} value={carbs} onChange={setCarbs} />
+          <QuickAddField label={t('nutrition.macroTileLabels.fat')} value={fat} onChange={setFat} />
+        </div>
+
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 bg-slate-700 py-2.5 rounded-xl text-sm">{t('common.cancel')}</button>
+          <button
+            onClick={confirm}
+            disabled={!canConfirm}
+            className="flex-1 bg-cyan-500 text-slate-900 font-semibold py-2.5 rounded-xl text-sm disabled:opacity-50"
+          >
+            {isEditing ? t('common.save') : t('common.add')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuickAddField({ label, value, onChange }: {
+  label: string; value: string; onChange: (v: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="text-xs text-slate-400">{label}</span>
+      <input
+        type="number" inputMode="decimal" value={value}
+        onChange={e => onChange(e.target.value)}
+        className="w-full bg-slate-900 border border-slate-700/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500 mt-1"
+      />
+    </label>
   );
 }
 
