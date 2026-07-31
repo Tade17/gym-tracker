@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Plus, ClipboardList, Timer, ChevronLeft, ChevronRight, FileText, Check, Copy, Share2, CheckCheck, Search } from 'lucide-react';
+import { Plus, ClipboardList, Timer, ChevronLeft, ChevronRight, FileText, Check, Copy, Share2, CheckCheck, Search, X } from 'lucide-react';
 import type { Session, ExerciseEntry, Template, CardioEntry, MuscleGroup } from '../../../types';
 import { useTrainingData } from '../TrainingDataContext';
 import { formatShortDate, toISODate, addDays, startOfWeek } from '../../../lib/date';
@@ -717,7 +717,7 @@ function ShareModal({ currentDate, sessions, exMap, onClose }: {
           <h2 className="text-base font-semibold flex items-center gap-2">
             <Share2 size={16} className="text-cyan-400" /> {t('training.share.title')}
           </h2>
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 p-1">✕</button>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 p-1" aria-label={t('common.close')}><X size={16} /></button>
         </div>
 
         {/* Tabs */}

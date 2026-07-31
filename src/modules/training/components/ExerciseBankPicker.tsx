@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search, ChevronLeft, Check, Plus, Dumbbell } from 'lucide-react';
+import { Search, ChevronLeft, Check, Plus, Dumbbell, X } from 'lucide-react';
 import type { Exercise, MuscleGroup, Locale } from '../../../types';
 import { MUSCLE_GROUPS, buildMuscleLabel } from '../constants';
 import { useExerciseBank, IMAGE_BASE_URL, buildEquipmentLabel, buildLevelLabel, pickInstructions, type BankExercise } from '../utils/exerciseBank';
@@ -61,7 +61,7 @@ export default function ExerciseBankPicker({ existing, onImport, onClose }: Prop
               <h2 className="text-base font-semibold flex items-center gap-2">
                 <Dumbbell size={16} className="text-cyan-400" /> {t('training.exerciseBank.title')}
               </h2>
-              <button onClick={onClose} className="text-slate-500 hover:text-slate-300 p-1">✕</button>
+              <button onClick={onClose} className="text-slate-500 hover:text-slate-300 p-1" aria-label={t('common.close')}><X size={16} /></button>
             </div>
 
             <div className="flex items-center gap-2 mb-2">

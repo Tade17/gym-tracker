@@ -4,7 +4,7 @@ import {
   ChevronLeft, ChevronRight, Dumbbell, Bed,
   Plus, Trash2, Search, UtensilsCrossed, Zap,
   ChefHat, ChevronDown, ChevronUp, BookOpen, Copy, Share2, Check, CheckCheck,
-  Sparkles,
+  Sparkles, Sunrise, Apple, Moon, X,
 } from 'lucide-react';
 import type { DayLog, Meal, FoodEntry, MealCategory, RecipeUse, Food } from '../../../types';
 import { useNutritionData } from '../NutritionDataContext';
@@ -389,11 +389,11 @@ function DayTypePrompt({ trainingGoal, restGoal, onConfirm }: {
 // ─── MealSection ──────────────────────────────────────────────────────────────
 
 const MEAL_ICONS: Record<MealCategory, React.ReactNode> = {
-  desayuno:   <span className="text-base">🌅</span>,
+  desayuno:   <Sunrise size={15} />,
   almuerzo:   <UtensilsCrossed size={15} />,
-  merienda:   <span className="text-base">🍎</span>,
+  merienda:   <Apple size={15} />,
   preentreno: <Zap size={15} />,
-  cena:       <span className="text-base">🌙</span>,
+  cena:       <Moon size={15} />,
 };
 
 function MealSection({ meal, foodMap, recipeMap, recipeUses, onAddEntry, onAddRecipe, onQuickAdd, onRemoveEntry, onEditEntry, onRemoveRecipeUse }: {
@@ -1170,7 +1170,7 @@ function ShareNutritionModal({ currentDate, dayLogs, foodMap, recipeMap, onClose
           <h2 className="text-base font-semibold flex items-center gap-2">
             <Share2 size={16} className="text-cyan-400" /> {t('nutrition.nutritionDay.shareTitle')}
           </h2>
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 p-1">✕</button>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 p-1" aria-label={t('common.close')}><X size={16} /></button>
         </div>
 
         {/* Tabs */}

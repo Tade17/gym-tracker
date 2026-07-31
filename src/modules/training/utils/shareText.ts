@@ -25,7 +25,7 @@ function formatOneSession(session: Session, exMap: Map<string, Exercise>, t: T):
     const parts: string[] = [c.type];
     if (c.durationMin) parts.push(`${c.durationMin} ${t('training.share.minUnit')}`);
     if (c.notes)       parts.push(c.notes);
-    return `🏃 ${parts.join(' · ')}`;
+    return `${t('training.share.cardioPrefix')} ${parts.join(' · ')}`;
   });
 
   const blocks: string[] = [title];

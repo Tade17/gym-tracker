@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ArrowDown, Dumbbell } from 'lucide-react';
+import { ArrowUp, ArrowDown, Dumbbell, Trash2, X } from 'lucide-react';
 import type { Template, TemplateExercise, SetType, MuscleGroup } from '../../../types';
 import { useTrainingData } from '../TrainingDataContext';
 import { buildMuscleLabel, SET_TYPES_ORDERED, buildSetTypeMeta } from '../constants';
@@ -81,7 +81,8 @@ export default function Templates() {
                 <button
                   onClick={() => remove(tpl.id)}
                   className="text-red-400 text-sm px-2"
-                >✕</button>
+                  aria-label={t('common.delete')}
+                ><Trash2 size={14} /></button>
               </div>
             </li>
           ))}
@@ -190,7 +191,7 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
                   >
                     <ArrowDown size={13} />
                   </button>
-                  <button onClick={() => removeExerciseAt(exIdx)} className="text-red-400 hover:text-red-300 transition-colors p-1">✕</button>
+                  <button onClick={() => removeExerciseAt(exIdx)} className="text-red-400 hover:text-red-300 transition-colors p-1" aria-label={t('common.delete')}><X size={14} /></button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -218,7 +219,7 @@ function TemplateEditor({ initial, exercises, onSave, onCancel }: EditorProps) {
                       placeholder="reps"
                       className="w-12 bg-slate-800 border border-slate-700/60 rounded text-xs text-center py-0.5 outline-none focus:border-cyan-500"
                     />
-                    <button onClick={() => removeSet(exIdx, setIdx)} className="text-slate-500 hover:text-red-400 text-xs pl-0.5">✕</button>
+                    <button onClick={() => removeSet(exIdx, setIdx)} className="text-slate-500 hover:text-red-400 text-xs pl-0.5" aria-label={t('common.delete')}><X size={11} /></button>
                   </div>
                 ))}
               </div>

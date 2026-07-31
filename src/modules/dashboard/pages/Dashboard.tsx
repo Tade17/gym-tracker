@@ -103,7 +103,7 @@ export default function Dashboard() {
       <header className="pt-1">
         <p className="text-slate-400 text-sm">{greeting}</p>
         <h1 className="text-2xl font-bold">
-          {profile.name ? profile.name : t('dashboard.defaultName')} 👋
+          {profile.name ? profile.name : t('dashboard.defaultName')}
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
           {dayName} · {formatShortDate(today, t)}

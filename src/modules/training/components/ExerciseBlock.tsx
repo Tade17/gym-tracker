@@ -283,7 +283,8 @@ export default function ExerciseBlock({
                 </div>
                 <p className="text-slate-400 leading-relaxed">{SET_TYPE_META[tooltip].description}</p>
                 {(tooltip === 'backoff' || tooltip === 'backoff2') && (
-                  <p className="text-cyan-400 text-[10px]">
+                  <p className="text-cyan-400 text-[10px] flex items-center gap-1">
+                    <Info size={10} className="shrink-0" />
                     {t('training.exerciseBlock.autoCalcHint')}
                   </p>
                 )}
