@@ -4,6 +4,8 @@ PWA offline-first para registrar entrenamientos, nutrición y progreso corporal.
 
 **Demo:** [gleaming-marzipan-455d12.netlify.app](https://gleaming-marzipan-455d12.netlify.app)
 
+![Capturas de FitTrack: sesión de entreno con autocálculo de series y temporizador, resumen de macros del día y plantillas de rutina](docs/fittrack-capturas.jpg)
+
 ---
 
 ## Módulos
